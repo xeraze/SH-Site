@@ -6,6 +6,7 @@ import {
   adminSetBan,
   adminUserAction,
   announcementLink,
+  archiveAnnouncement,
   archiveDocumentation,
   assignRole,
   closeApplicationDialogue,
@@ -89,7 +90,9 @@ import {
   STAFF_STATUS_LABELS,
   STAFF_STATUS_ORDER,
   hasAnyRole,
+  isOffDuty,
   toStaffStatus,
+  vacationLabel,
   type StaffStatus,
 } from "../data/status";
 import { POSITION_GROUPS, POSITIONS, positionLabelsOf, positionOf } from "../data/positions";
@@ -140,6 +143,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   "documentation.delete": "Видалення документа",
   "documentation.archive": "Документ в архів",
   "documentation.restore": "Документ повернуто з архіву",
+  "announcement.archive": "Оголошення в архів",
+  "announcement.restore": "Оголошення повернуто з архіву",
   "role.revoke": "Знято посаду",
   "user.staff_status": "Зміна статусу працівника",
 };
@@ -180,16 +185,127 @@ const TAB_DESC: Record<Exclude<PanelTab, "overview">, string> = {
   users: "Блокування, попередження, IP, пристрої та журнал дій користувачів.",
 };
 
+type StatusDraft = {
+  status: "vacation" | "day_off";
+  start: string;
+  end: string;
+  reason: string;
+};
+
+/** Модалка «У відпустку» / «На відгул»: дати й причина — необов'язкові. */
+function StaffStatusModal({
+  draft,
+  setDraft,
+  onCancel,
+  onConfirm,
+}: {
+  draft: StatusDraft;
+  setDraft: (next: StatusDraft) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div
+      className="staff-status-modal"
+      role="dialog"
+      aria-modal="true"
+      onClick={onCancel}
+    >
+      <div className="staff-status-modal__box" onClick={(e) => e.stopPropagation()}>
+        <div className="staff-status-modal__head">
+          {draft.status === "vacation" ? "У відпустку" : "На відгул"}
+        </div>
+
+        <div className="staff-status-modal__seg">
+          <button
+            type="button"
+            className={`staff-status-modal__seg-btn${draft.status === "vacation" ? " is-on" : ""}`}
+            onClick={() => setDraft({ ...draft, status: "vacation" })}
+          >
+            Відпустка
+          </button>
+          <button
+            type="button"
+            className={`staff-status-modal__seg-btn${draft.status === "day_off" ? " is-on" : ""}`}
+            onClick={() => setDraft({ ...draft, status: "day_off" })}
+          >
+            Відгул
+          </button>
+        </div>
+        <p className="staff-status-modal__note">
+          Одночасно діє лише один із цих статусів.
+        </p>
+
+        <label className="staff-status-modal__field">
+          <span>З</span>
+          <input
+            type="date"
+            value={draft.start}
+            onChange={(e) => setDraft({ ...draft, start: e.target.value })}
+          />
+          <em>порожньо — з сьогодні</em>
+        </label>
+
+        <label className="staff-status-modal__field">
+          <span>До</span>
+          <input
+            type="date"
+            value={draft.end}
+            onChange={(e) => setDraft({ ...draft, end: e.target.value })}
+          />
+          <em>статус зніметься сам</em>
+        </label>
+
+        <label className="staff-status-modal__field staff-status-modal__field--col">
+          <span>Причина</span>
+          <textarea
+            rows={2}
+            maxLength={200}
+            value={draft.reason}
+            placeholder="Необов'язково"
+            onChange={(e) => setDraft({ ...draft, reason: e.target.value })}
+          />
+        </label>
+
+        <div className="staff-status-modal__row">
+          <button type="button" className="staff-status-modal__btn" onClick={onCancel}>
+            Скасувати
+          </button>
+          <button
+            type="button"
+            className="staff-status-modal__btn is-primary"
+            onClick={onConfirm}
+          >
+            Готово
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StaffStatusButton({
   status,
+  vacationEnd,
+  statusReason,
   disabled,
   onChange,
 }: {
   status: StaffStatus;
+  vacationEnd?: string | null;
+  statusReason?: string | null;
   disabled?: boolean;
-  onChange: (status: StaffStatus) => void;
+  onChange: (
+    next: StaffStatus,
+    dates?: {
+      vacationStart?: string | null;
+      vacationEnd?: string | null;
+      reason?: string | null;
+    },
+  ) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<StatusDraft | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -198,16 +314,47 @@ function StaffStatusButton({
     return () => window.removeEventListener("click", close);
   }, [open]);
 
+  // Чистий пацієнт не може бути «Працівником», «У відпустці» чи «На відгулі» —
+  // ці статуси доступні лише працівникам лікарні.
+  const patientLocked = status === "patient";
+
   const pick = (next: StaffStatus) => {
-    setOpen(false);
-    if (next === status) return;
+    if (next === status) {
+      setOpen(false);
+      return;
+    }
+    if (patientLocked) return;
     if (next === "patient") {
       const confirmed = window.confirm(
         "Змінити статус на «Пацієнт»? Усі посади, ролі та спеціалізацію буде видалено.",
       );
       if (!confirmed) return;
+      setOpen(false);
+      onChange(next);
+      return;
     }
+    if (next === "vacation" || next === "day_off") {
+      setDraft({ status: next, start: "", end: "", reason: "" });
+      return;
+    }
+    setOpen(false);
     onChange(next);
+  };
+
+  const confirmDraft = () => {
+    if (!draft) return;
+    if (draft.start && draft.end && draft.end < draft.start) {
+      window.alert("Дата закінчення не може бути ранішою за дату початку.");
+      return;
+    }
+    const next = draft;
+    setOpen(false);
+    setDraft(null);
+    onChange(next.status, {
+      vacationStart: next.start || null,
+      vacationEnd: next.end || null,
+      reason: next.reason.trim() || null,
+    });
   };
 
   return (
@@ -215,8 +362,11 @@ function StaffStatusButton({
       className="staff-status-picker"
       onClick={(e) => e.stopPropagation()}
     >
-      <span className={`staff-status staff-status--${status}`}>
-        {STAFF_STATUS_LABELS[status]}
+      <span
+        className={`staff-status staff-status--${status}`}
+        title={statusReason ?? undefined}
+      >
+        {isOffDuty(status) ? vacationLabel(vacationEnd, status) : STAFF_STATUS_LABELS[status]}
       </span>
       <button
         type="button"
@@ -227,19 +377,40 @@ function StaffStatusButton({
       >
         <Icon icon="mdi:pencil-outline" width={13} height={13} />
       </button>
-      {open && (
+      {open && !draft && (
         <span className="staff-status-menu">
-          {STAFF_STATUS_ORDER.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`staff-status-menu__item${s === status ? " is-on" : ""}`}
-              onClick={() => pick(s)}
-            >
-              {STAFF_STATUS_LABELS[s]}
-            </button>
-          ))}
+          {patientLocked && (
+            <span className="staff-status-menu__hint">
+              Пацієнту спершу потрібно надати посаду.
+            </span>
+          )}
+          {STAFF_STATUS_ORDER.map((s) => {
+            const locked = patientLocked && s !== "patient";
+            return (
+              <button
+                key={s}
+                type="button"
+                disabled={locked}
+                title={locked ? "Спершу надайте посаду" : undefined}
+                className={`staff-status-menu__item${s === status ? " is-on" : ""}`}
+                onClick={() => pick(s)}
+              >
+                {STAFF_STATUS_LABELS[s]}
+              </button>
+            );
+          })}
         </span>
+      )}
+      {draft && (
+        <StaffStatusModal
+          draft={draft}
+          setDraft={setDraft}
+          onCancel={() => {
+            setOpen(false);
+            setDraft(null);
+          }}
+          onConfirm={confirmDraft}
+        />
       )}
     </span>
   );
@@ -1292,14 +1463,22 @@ function RolesPanel() {
     setMMsg(errors.length > 0 ? errors.join("; ") : "Збережено.");
   };
 
-  const changeStatus = async (status: StaffStatus, person?: StaffEmployeeItem) => {
+  const changeStatus = async (
+    status: StaffStatus,
+    person?: StaffEmployeeItem,
+    dates?: {
+      vacationStart?: string | null;
+      vacationEnd?: string | null;
+      reason?: string | null;
+    },
+  ) => {
     const target = person ?? selected;
     if (!target) return;
     const personId = target.id;
     setMBusy(true);
     setMMsg(null);
     setTableMsg(null);
-    const res = await adminSetStaffStatus(personId, status);
+    const res = await adminSetStaffStatus(personId, status, dates);
     if (!res.ok) {
       const err = res.error ?? "Помилка";
       setMMsg(err);
@@ -1556,7 +1735,7 @@ function RolesPanel() {
                         Ролі
                       </th>
                       <th title="Напрям роботи, наприклад: кардіолог.">Спеціалізація</th>
-                      <th title="Пацієнт / Працівник лікарні / У відпустці.">Статус</th>
+                      <th title="Пацієнт / Працівник лікарні / У відпустці / Відгул.">Статус</th>
                       <th></th>
                     </tr>
                   </thead>
@@ -1581,6 +1760,7 @@ function RolesPanel() {
                                   avatar: e.avatar,
                                   roles: e.roles,
                                   staffStatus: e.staffStatus,
+                                  vacationEnd: e.vacationEnd,
                                   discordUsername: e.discordUsername,
                                   robloxUsername: e.robloxUsername,
                                 })
@@ -1603,8 +1783,10 @@ function RolesPanel() {
                           <td>
                             <StaffStatusButton
                               status={st}
+                              vacationEnd={e.vacationEnd}
+                              statusReason={e.staffStatusReason}
                               disabled={mBusy}
-                              onChange={(next) => void changeStatus(next, e)}
+                              onChange={(next, dates) => void changeStatus(next, e, dates)}
                             />
                           </td>
                           <td>
@@ -1650,6 +1832,7 @@ function RolesPanel() {
                         avatar: selected.avatar,
                         roles: selected.roles,
                         staffStatus: selected.staffStatus,
+                        vacationEnd: selected.vacationEnd,
                         discordUsername: selected.discordUsername,
                         robloxUsername: selected.robloxUsername,
                       })
@@ -2223,6 +2406,16 @@ function AnnouncementsManage() {
     void load();
   };
 
+  const onArchiveAnn = async (id: string) => {
+    setMsg(null);
+    const res = await archiveAnnouncement(id, true);
+    if (!res.ok) {
+      setMsg(res.error);
+      return;
+    }
+    void load();
+  };
+
   const onCopyLink = async (id: string) => {
     if (await copyText(announcementLink(id))) {
       setMsg("Посилання скопійовано");
@@ -2611,7 +2804,7 @@ function AnnouncementsManage() {
         )}
         {msg && <p className="cabinet-profile-error">{msg}</p>}
         <ul className="cabinet-apps" style={{ marginTop: "0.8rem" }}>
-          {items.map((item) => (
+          {items.filter((item) => !item.archived).map((item) => (
             <li key={item.id} className="cabinet-apps__item">
               <div className="cabinet-apps__head">
                 <span style={{ fontSize: "0.85rem" }}>
@@ -2641,6 +2834,17 @@ function AnnouncementsManage() {
                   >
                     <Icon icon="mdi:pencil" width={16} height={16} />
                   </button>
+                  {item.type === "regular" && (
+                    <button
+                      type="button"
+                      className="cabinet-logout"
+                      title="В архів"
+                      aria-label="В архів"
+                      onClick={() => void onArchiveAnn(item.id)}
+                    >
+                      <Icon icon="mdi:archive-arrow-down" width={16} height={16} />
+                    </button>
+                  )}
                   {item.type === "regular" && (
                     <button
                       type="button"
@@ -3468,7 +3672,7 @@ function DocumentationManage() {
   );
 }
 
-function ArchivePanel() {
+function ArchivePanel({ isSysadmin }: { isSysadmin: boolean }) {
   const [announcements, setAnnouncements] = useState<PublicAnnouncement[]>([]);
   const [docs, setDocs] = useState<DocumentationItem[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
@@ -3498,6 +3702,31 @@ function ArchivePanel() {
     void load();
   };
 
+  const onRestoreAnn = async (id: string) => {
+    setBusyId(id);
+    setMsg(null);
+    const res = await archiveAnnouncement(id, false);
+    setBusyId(null);
+    if (!res.ok) {
+      setMsg(res.error);
+      return;
+    }
+    void load();
+  };
+
+  const onDeleteAnn = async (id: string) => {
+    if (!window.confirm("Видалити оголошення з архіву назавжди?")) return;
+    setBusyId(id);
+    setMsg(null);
+    const res = await deleteAnnouncement(id);
+    setBusyId(null);
+    if (!res.ok) {
+      setMsg(res.error);
+      return;
+    }
+    void load();
+  };
+
   const onDelete = async (id: string) => {
     if (!window.confirm("Видалити документ з архіву назавжди?")) return;
     setBusyId(id);
@@ -3513,12 +3742,13 @@ function ArchivePanel() {
 
   return (
     <>
+      {msg && <p className="cabinet-profile-error">{msg}</p>}
       <div className="p-block">
         <div className="p-block__head p-block__head--teal">Оголошення в архіві</div>
         <div className="p-block__body">
           <p className="cabinet-profile-note">
             Оголошення старші за 60 днів приховуються зі стрічки автоматично.
-            Терміни консервації не змінюються.
+            «Повернути» діє лише для оголошень, відправлених в архів вручну.
           </p>
           {!loaded ? (
             <p className="cabinet-profile-note">Завантаження...</p>
@@ -3530,9 +3760,38 @@ function ArchivePanel() {
                 <li key={a.id} className="cabinet-apps__item">
                   <div className="cabinet-apps__head">
                     <span>{a.title || a.summary || a.text.slice(0, 70)}</span>
+                    {(a.archived || isSysadmin) && (
+                      <span className="cabinet-ann-item-actions">
+                        {a.archived && (
+                          <button
+                            type="button"
+                            className="cabinet-logout"
+                            disabled={busyId === a.id}
+                            title="Повернути"
+                            aria-label="Повернути"
+                            onClick={() => void onRestoreAnn(a.id)}
+                          >
+                            <Icon icon="mdi:restore" width={16} height={16} />
+                          </button>
+                        )}
+                        {isSysadmin && (
+                          <button
+                            type="button"
+                            className="cabinet-logout"
+                            disabled={busyId === a.id}
+                            title="Видалити"
+                            aria-label="Видалити"
+                            onClick={() => void onDeleteAnn(a.id)}
+                          >
+                            <Icon icon="mdi:delete" width={16} height={16} />
+                          </button>
+                        )}
+                      </span>
+                    )}
                   </div>
                   <div className="cabinet-apps__date">
                     {fmtDate(a.createdAt)} · {a.visibility}
+                    {a.archived ? " · в архіві вручну" : ""}
                   </div>
                 </li>
               ))}
@@ -3549,7 +3808,6 @@ function ArchivePanel() {
             документ знову видимим, «Видалити» прибирає його назавжди разом із
             вкладеннями.
           </p>
-          {msg && <p className="cabinet-profile-error">{msg}</p>}
           {!loaded ? (
             <p className="cabinet-profile-note">Завантаження...</p>
           ) : docs.length === 0 ? (
@@ -3761,7 +4019,7 @@ export function PanelPage() {
           )}
           {activeTab === "constructor" && <AnnouncementsManage />}
           {activeTab === "docs" && <DocumentationManage />}
-          {activeTab === "archive" && <ArchivePanel />}
+          {activeTab === "archive" && <ArchivePanel isSysadmin={isSysadmin} />}
           {activeTab === "roles" && <RolesPanel />}
           {activeTab === "users" && <UsersBanPanel />}
         </>
@@ -4226,6 +4484,7 @@ function UsersBanPanel() {
     "account_request.resolve",
     "documentation.create", "documentation.update", "documentation.delete",
     "documentation.archive", "documentation.restore",
+    "announcement.archive", "announcement.restore",
   ])].sort();
 
   const filteredAudit = audit.filter((e) => {
@@ -4332,8 +4591,15 @@ function UsersBanPanel() {
     await load();
   };
 
-  const onStaffStatus = (u: AdminUserItem, status: string) =>
-    run(u.id, () => adminSetStaffStatus(u.id, status));
+  const onStaffStatus = (
+    u: AdminUserItem,
+    status: string,
+    dates?: {
+      vacationStart?: string | null;
+      vacationEnd?: string | null;
+      reason?: string | null;
+    },
+  ) => run(u.id, () => adminSetStaffStatus(u.id, status, dates));
 
   const onBan = async (u: AdminUserItem) => {
     const banned = !u.banned;
@@ -4784,7 +5050,7 @@ function UsersBanPanel() {
                     <th onClick={() => toggleSort("roles")} title="Посади в лікарні — надають права на сайті.">
                       Посади{sortArrow("roles")}
                     </th>
-                    <th title="Пацієнт / Працівник лікарні / У відпустці. Змінюється олівцем.">
+                    <th title="Пацієнт / Працівник лікарні / У відпустці / Відгул. Змінюється олівцем.">
                       Статус працівника
                     </th>
                     <th onClick={() => toggleSort("ip")} title="Остання IP-адреса та країна.">
@@ -4823,6 +5089,7 @@ function UsersBanPanel() {
                               avatar: u.avatar,
                               roles: u.roles,
                               staffStatus: u.staffStatus,
+                              vacationEnd: u.vacationEnd,
                               discordUsername: u.discordUsername,
                               robloxUsername: u.robloxUsername,
                             })
@@ -4836,8 +5103,10 @@ function UsersBanPanel() {
                     <td>
                       <StaffStatusButton
                         status={toStaffStatus(u.staffStatus)}
+                        vacationEnd={u.vacationEnd}
+                        statusReason={u.staffStatusReason}
                         disabled={busyId === u.id}
-                        onChange={(next) => onStaffStatus(u, next)}
+                        onChange={(next, dates) => onStaffStatus(u, next, dates)}
                       />
                     </td>
                     <td className="panel-users__ip" title={u.lastIp ?? ""}>

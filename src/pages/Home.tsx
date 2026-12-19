@@ -13,6 +13,12 @@ const MARQUEE_SPEED_PX_S = 60;
 const MARQUEE_MIN_DURATION_S = 8;
 const MARQUEE_MAX_DURATION_S = 60;
 
+/** 2026-11-05 12:34:56 → 05.11.2026 (щоб не переносилося по дефісах) */
+function shortDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso.slice(0, 10);
+}
+
 export function HomePage() {
   const [marqueeItems, setMarqueeItems] = useState<string[]>([]);
   const [announcements, setAnnouncements] = useState<PublicAnnouncement[]>([]);
@@ -109,7 +115,7 @@ export function HomePage() {
 
       <div className="p-block">
         <div className="p-block__head">
-          <span>Останні новини та оголошення</span>
+          <span>Останні оголошення</span>
           <Link to="/oholoshennya" className="p-block__more">
             прочитати всі
           </Link>
@@ -120,7 +126,7 @@ export function HomePage() {
           <ul className="home-news">
             {announcements.map((a) => (
               <li key={a.id} className="home-news__item">
-                <span className="p-date">{a.createdAt.slice(0, 10)}</span>
+                <span className="p-date">{shortDate(a.createdAt)}</span>
                 <div className="home-news__text">
                   <Link to={`/oholoshennya/${a.id}`} className="home-news__title">
                     {a.title || a.summary || a.text.slice(0, 60)}

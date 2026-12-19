@@ -1,0 +1,66 @@
+.chg-ver__date {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.chg-ver__badge {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  font-size: 0.68rem;
+  font-weight: 400;
+  text-transform: lowercase;
+  opacity: 0.9;
+}
+
+.chg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chg-list__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--color-line, #dde3ea);
+  font-size: 0.88rem;
+}
+
+.chg-list__item:last-child {
+  border-bottom: none;
+}
+
+.chg-list__msg {
+  color: inherit;
+  text-decoration: none;
+}
+
+.chg-list__msg:hover {
+  text-decoration: underline;
+}
+
+.chg-list__date {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #667788);
+}
+
+.chg-empty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-text-muted, #667788);
+}
+
+.chg-gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}

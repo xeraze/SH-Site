@@ -279,41 +279,6 @@
   justify-content: center;
 }
 
-.cabinet-notifs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.cabinet-notifs__item {
-  border: 1px solid var(--color-line-strong);
-  background: var(--color-bg-muted);
-  padding: 0.5rem 0.7rem;
-  font-size: 0.85rem;
-}
-
-.cabinet-notifs__item strong {
-  color: var(--color-navy-deep);
-  font-size: 0.87rem;
-}
-
-.cabinet-notifs__item p {
-  margin: 0.2rem 0 0;
-  color: var(--color-ink-soft);
-  font-size: 0.8rem;
-}
-
-.cabinet-notifs__date {
-  display: block;
-  margin-top: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--color-ink-soft);
-}
-
 .cabinet-tabs {
   display: flex;
   gap: 0.4rem;
@@ -1131,6 +1096,12 @@
   color: #7a5200;
 }
 
+.staff-status--day_off {
+  border-color: #3182ce;
+  background: #ebf8ff;
+  color: #2a4d7a;
+}
+
 .staff-status--active {
   border-color: #2f855a;
   background: #f0fff4;
@@ -1209,6 +1180,186 @@
 .staff-status-menu__item.is-on {
   font-weight: 700;
   background: var(--color-bg-muted, #e7ecf1);
+}
+
+.staff-status-menu__hint {
+  padding: 4px 8px 2px;
+  font-size: 0.72rem;
+  color: var(--color-text-muted, #667788);
+}
+
+.staff-status-menu__date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+}
+
+.staff-status-menu__date input {
+  width: 120px;
+  padding: 2px 4px;
+  border: 1px solid var(--color-line-strong, #9aa7b4);
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.staff-status-menu__row {
+  display: flex;
+  gap: 4px;
+  border-top: 1px solid var(--color-line, #dde3ea);
+  margin-top: 2px;
+  padding-top: 2px;
+}
+
+.staff-status-menu__row .staff-status-menu__item {
+  flex: 1;
+  text-align: center;
+}
+
+.staff-status-menu__item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.staff-status-menu__item:disabled:hover {
+  background: none;
+}
+
+.staff-status-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 30, 45, 0.45);
+}
+
+.staff-status-modal__box {
+  width: 100%;
+  max-width: 350px;
+  padding: 14px;
+  border: 2px solid var(--color-line-strong, #9aa7b4);
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 30, 45, 0.28);
+}
+
+.staff-status-modal__head {
+  font-family: var(--font-display, inherit);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-navy, #1d4e6b);
+  margin-bottom: 8px;
+}
+
+.staff-status-modal__seg {
+  display: flex;
+  gap: 4px;
+}
+
+.staff-status-modal__seg-btn {
+  flex: 1;
+  padding: 5px 8px;
+  border: 2px outset var(--color-line-strong, #9aa7b4);
+  background: var(--color-bg-muted, #e7ecf1);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-ink, #1c2733);
+  cursor: pointer;
+}
+
+.staff-status-modal__seg-btn.is-on {
+  border-style: inset;
+  background: var(--color-teal-tint, #e4f3f1);
+  color: var(--color-navy-deep, #0e3a53);
+}
+
+.staff-status-modal__note {
+  margin: 6px 0 8px;
+  font-size: 0.72rem;
+  color: var(--color-text-muted, #667788);
+}
+
+.staff-status-modal__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 0.78rem;
+}
+
+.staff-status-modal__field > span {
+  width: 40px;
+  flex: none;
+  font-weight: 700;
+}
+
+.staff-status-modal__field input[type="date"] {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid var(--color-line-strong, #9aa7b4);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.staff-status-modal__field em {
+  flex: none;
+  font-size: 0.68rem;
+  font-style: normal;
+  color: var(--color-text-muted, #667788);
+}
+
+.staff-status-modal__field--col {
+  display: block;
+}
+
+.staff-status-modal__field--col > span {
+  display: block;
+  width: auto;
+  margin-bottom: 3px;
+}
+
+.staff-status-modal__field--col textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 5px;
+  border: 1px solid var(--color-line-strong, #9aa7b4);
+  font: inherit;
+  font-size: 0.78rem;
+  resize: vertical;
+}
+
+.staff-status-modal__row {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-line, #dde3ea);
+}
+
+.staff-status-modal__btn {
+  flex: 1;
+  padding: 6px 10px;
+  border: 2px outset var(--color-line-strong, #9aa7b4);
+  background: var(--color-bg-muted, #e7ecf1);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-ink, #1c2733);
+  cursor: pointer;
+}
+
+.staff-status-modal__btn.is-primary {
+  background: var(--color-teal-tint, #e4f3f1);
+}
+
+.staff-status-modal__btn:active {
+  border-style: inset;
 }
 
 .staff-manage {
@@ -1525,25 +1676,6 @@
 .cabinet-tabs__back:hover {
   border-color: var(--color-teal, #2e8b8b);
   color: var(--color-teal, #2e8b8b);
-}
-
-.cabinet-notifs__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.3rem;
-}
-
-.cabinet-notifs__link {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--color-teal, #2e8b8b);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-  text-decoration: underline;
 }
 
 .cabinet-apps__wrap {
@@ -2017,7 +2149,7 @@
 }
 
 .chat-doc:hover {
-  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 0, 0, 0.45);
 }
 
 .chat-doc__icon {
@@ -2043,27 +2175,6 @@
   font-size: 11px;
   opacity: 0.7;
 }
-.cabinet-notifs__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.cabinet-notifs__clear {
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 400;
-  padding: 2px 10px;
-  cursor: pointer;
-}
-
-.cabinet-notifs__clear:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
 .panel-users__ip {
   min-width: 150px;
   word-break: break-all;
@@ -2303,11 +2414,6 @@
   text-align: left;
   text-shadow: none;
   cursor: pointer;
-}
-
-.panel-tile:hover {
-  background: #f2f5f8;
-  color: var(--color-ink, #1c2733);
 }
 
 .panel-tile:active {

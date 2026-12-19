@@ -5,7 +5,7 @@ import { Link } from "../components/AppLink";
 import { departments } from "../data/hierarchy";
 import { positionOf } from "../data/positions";
 import { fetchDepartmentStaffOnce, type DepartmentStaffItem } from "../api";
-import { ROLE_LABELS_UI } from "../data/status";
+import { ROLE_LABELS_UI, isOffDuty, vacationLabel } from "../data/status";
 import { PortalLayout } from "../components/PortalLayout";
 import { ProfileModal, type ProfileUser } from "../components/Profile";
 import "./Departments.css";
@@ -89,8 +89,10 @@ function StaffCard({
           <span className="staff-list__spec">{person.specialization.trim()}</span>
         )}
       </div>
-      {person.staffStatus === "vacation" && (
-        <span className="staff-list__flag">У відпустці</span>
+      {isOffDuty(person.staffStatus) && (
+        <span className="staff-list__flag">
+          {vacationLabel(person.vacationEnd, person.staffStatus)}
+        </span>
       )}
       <Icon icon="mdi:chevron-right" width={16} height={16} className="staff-list__chevron" />
     </li>
@@ -108,6 +110,7 @@ function toProfileUser(person: DepartmentStaffItem): ProfileUser {
     avatar: person.avatar,
     roles: person.roles,
     staffStatus: person.staffStatus,
+    vacationEnd: person.vacationEnd,
   };
 }
 

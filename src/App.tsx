@@ -18,6 +18,7 @@ import { PanelPage } from "./pages/MedPanel";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage";
 import { AnnouncementPage } from "./pages/Announcements";
 import { ArchivePage } from "./pages/Archive";
+import { ChangelogPage } from "./pages/Changelog";
 import { LegalPage } from "./pages/Legal";
 import { AppointmentBookingPage } from "./pages/AppointmentBookingPage";
 
@@ -63,6 +64,7 @@ function App() {
           <Route path="/oholoshennya" element={<AnnouncementsPage />} />
           <Route path="/oholoshennya/:annId" element={<AnnouncementPage />} />
           <Route path="/arhiv" element={<ArchivePage />} />
+          <Route path="/changelog" element={<ChangelogPage />} />
           <Route path="/links" element={<ContactsPage />} />
           <Route path="/umovy-korystuvannya" element={<LegalPage section="terms" />} />
           <Route path="/polityka-konfidenciynosti" element={<LegalPage section="privacy" />} />

@@ -247,6 +247,8 @@
   font-size: 11px;
   color: var(--color-rose);
   font-weight: 700;
+  flex: none;
+  white-space: nowrap;
 }
 
 @media (max-width: 1080px) {

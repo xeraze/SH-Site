@@ -63,7 +63,9 @@ import {
   ROLE_ICONS_UI,
   ROLE_LABELS_UI,
   STAFF_STATUS_LABELS,
+  isOffDuty,
   toStaffStatus,
+  vacationLabel,
 } from "../data/status";
 import { personalizationLabels } from "../data/departments";
 import "./Cabinet.css";
@@ -1560,7 +1562,12 @@ function ProfileTab({
       <div className="p-block__head p-block__head--teal">Профіль</div>
       <div className="p-block__body">
         <p className="cabinet-profile-note">
-          Статус: <strong>{STAFF_STATUS_LABELS[toStaffStatus(user.staffStatus)]}</strong>
+          Статус:{" "}
+          <strong>
+            {isOffDuty(toStaffStatus(user.staffStatus))
+              ? vacationLabel(user.vacationEnd, user.staffStatus)
+              : STAFF_STATUS_LABELS[toStaffStatus(user.staffStatus)]}
+          </strong>
           {positionsText && <> · Посада: {positionsText}</>}
           {rolesText && <> · Ролі: {rolesText}</>}
           {user.specialization?.trim() && (

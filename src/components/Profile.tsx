@@ -4,8 +4,10 @@ import {
   ROLE_LABELS_UI,
   ROLE_ICONS_UI,
   STAFF_STATUS_LABELS,
+  isOffDuty,
   isStaffStatus,
   toStaffStatus,
+  vacationLabel,
 } from "../data/status";
 import { personalizationLabels } from "../data/departments";
 import { positionOf } from "../data/positions";
@@ -23,6 +25,7 @@ export interface ProfileUser {
   avatar?: string | null;
   roles?: string[];
   staffStatus?: string | null;
+  vacationEnd?: string | null;
   discordUsername?: string | null;
   robloxUsername?: string | null;
 }
@@ -129,7 +132,9 @@ export function ProfileModal({
                   ))}
                   {isStaffStatus(user.staffStatus) && (
                     <span className={`staff-status staff-status--${user.staffStatus}`}>
-                      {STAFF_STATUS_LABELS[user.staffStatus]}
+                      {isOffDuty(user.staffStatus)
+                        ? vacationLabel(user.vacationEnd, user.staffStatus)
+                        : STAFF_STATUS_LABELS[user.staffStatus]}
                     </span>
                   )}
                 </div>
@@ -144,7 +149,11 @@ export function ProfileModal({
               </div>
               <div className="profile-modal__row">
                 <span className="profile-modal__row-label">Статус</span>
-                <span className="profile-modal__row-value">{STAFF_STATUS_LABELS[status]}</span>
+                <span className="profile-modal__row-value">
+                  {isOffDuty(status)
+                    ? vacationLabel(user.vacationEnd, status)
+                    : STAFF_STATUS_LABELS[status]}
+                </span>
               </div>
               {positions.length > 0 && (
                 <div className="profile-modal__row">

@@ -37,6 +37,24 @@ export function Footer() {
             </li>
           </ul>
         </div>
+
+        <div className="footer__col">
+          <strong className="footer__title">Портал</strong>
+          <ul className="footer__links">
+            <li>
+              <Link to="/changelog">Список змін</Link>
+            </li>
+            <li>
+              <a
+                href="https://github.com/xeraze/SH-Site"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Репозиторій проєкту
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div className="footer__bottom container">

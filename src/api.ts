@@ -20,6 +20,7 @@ export interface PublicUser {
   specialization: string | null;
   personalization: string[];
   staffStatus: string;
+  vacationEnd: string | null;
   needsProfile: boolean;
   emailNotifications: boolean;
   hasPassword: boolean;
@@ -101,6 +102,7 @@ export interface AnnouncementItem {
   tags: string[];
   visibility: string;
   active: number;
+  archived: boolean;
   createdAt: string;
   images: string[];
   videoLinks: string[];
@@ -126,6 +128,7 @@ export interface PublicAnnouncement {
   likes: number;
   liked: boolean;
   category?: string;
+  archived: boolean;
 }
 
 export interface AppointmentItem {
@@ -530,6 +533,8 @@ export interface AdminUserItem {
   warningList?: { n: number; reason: string | null; createdAt: string }[];
   blockedUntil: string | null;
   staffStatus?: string;
+  vacationEnd?: string | null;
+  staffStatusReason?: string | null;
 }
 
 export async function fetchAdminUsers(): Promise<AdminUserItem[]> {
@@ -546,6 +551,9 @@ export interface StaffEmployeeItem {
   specialization: string | null;
   personalization: string[];
   staffStatus?: string;
+  vacationStart?: string | null;
+  vacationEnd?: string | null;
+  staffStatusReason?: string | null;
   avatar?: string | null;
   age?: number | null;
   bio?: string | null;
@@ -568,6 +576,7 @@ export interface DepartmentStaffItem {
   specialization: string | null;
   personalization: string[];
   staffStatus: string;
+  vacationEnd?: string | null;
   avatar: string | null;
   age: number | null;
   bio: string | null;
@@ -597,13 +606,48 @@ export function fetchDepartmentStaffOnce(): Promise<DepartmentStaffItem[]> {
   return deptStaffLoading;
 }
 
+export interface ChangelogCommit {
+  sha: string;
+  message: string;
+  date: string | null;
+  url: string;
+}
+
+export interface ChangelogVersion {
+  name: string;
+  date: string | null;
+  commits: ChangelogCommit[];
+}
+
+export interface Changelog {
+  versions: ChangelogVersion[];
+  unreleased: ChangelogVersion;
+}
+
+export async function fetchChangelog(): Promise<Changelog | null> {
+  const res = await apiFetch<Changelog>("/api/changelog");
+  if (!res.ok) return null;
+  return res.data;
+}
+
 export async function adminSetStaffStatus(
   userId: string,
   status: string,
+  dates?: {
+    vacationStart?: string | null;
+    vacationEnd?: string | null;
+    reason?: string | null;
+  },
 ): Promise<{ ok: boolean; error?: string }> {
   const res = await apiFetch<{ ok: boolean; error?: string }>("/api/admin/staff-status", {
     method: "POST",
-    body: { userId, status },
+    body: {
+      userId,
+      status,
+      vacationStart: dates?.vacationStart ?? null,
+      vacationEnd: dates?.vacationEnd ?? null,
+      reason: dates?.reason ?? null,
+    },
   });
   return res.ok ? res.data : { ok: false, error: res.data?.error };
 }
@@ -1222,6 +1266,18 @@ export async function archiveDocumentation(
   archived: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const res = await apiFetch(`/api/documentation/${id}/archive`, {
+    method: "POST",
+    body: { archived },
+  });
+  if (!res.ok) return { ok: false, error: res.error };
+  return { ok: true };
+}
+
+export async function archiveAnnouncement(
+  id: string,
+  archived: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await apiFetch(`/api/announcements/${id}/archive`, {
     method: "POST",
     body: { archived },
   });
