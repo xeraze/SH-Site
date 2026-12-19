@@ -57,6 +57,67 @@
   color: var(--color-text-muted, #667788);
 }
 
+/* Текст релізу з GitHub (##-заголовки, списки, абзаци). */
+.chg-notes {
+  color: var(--color-text, #37474f);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.chg-notes__h {
+  margin: 14px 0 6px;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.chg-notes__h:first-child {
+  margin-top: 0;
+}
+
+.chg-notes__p {
+  margin: 0 0 8px;
+}
+
+.chg-notes__list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.chg-notes__list li {
+  margin: 3px 0;
+}
+
+/* Список коммітів у релізі — за замовчуванням згорнуто. */
+.chg-commits {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--color-line, #dde3ea);
+}
+
+.chg-commits > summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-accent, #00695c);
+}
+
+.chg-commits > summary::-webkit-details-marker {
+  display: none;
+}
+
+.chg-commits > summary::before {
+  content: "▸ ";
+}
+
+.chg-commits[open] > summary::before {
+  content: "▾ ";
+}
+
+.chg-commits .chg-list {
+  margin-top: 8px;
+}
+
 .chg-gh {
   display: inline-flex;
   align-items: center;

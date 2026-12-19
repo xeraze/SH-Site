@@ -616,6 +616,8 @@ export interface ChangelogCommit {
 export interface ChangelogVersion {
   name: string;
   date: string | null;
+  /** Текст опису релізу з GitHub; для старих версій може бути відсутнім. */
+  body?: string | null;
   commits: ChangelogCommit[];
 }
 

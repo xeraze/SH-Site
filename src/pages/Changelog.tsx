@@ -12,7 +12,75 @@ function fmtDate(iso: string | null): string {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
 
+/** Мини-рендер опису релізу: ##-заголовки, списки «- », решта — абзаци. */
+function renderNotes(body: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  let list: string[] = [];
+  const flush = (key: string) => {
+    if (list.length === 0) return;
+    out.push(
+      <ul className="chg-notes__list" key={`${key}-list`}>
+        {list.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>,
+    );
+    list = [];
+  };
+  body.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) {
+      flush(`b${i}`);
+      return;
+    }
+    if (/^#{1,6}\s+/.test(line)) {
+      flush(`b${i}`);
+      out.push(
+        <h4 className="chg-notes__h" key={`h${i}`}>
+          {line.replace(/^#+\s+/, "")}
+        </h4>,
+      );
+      return;
+    }
+    if (/^[-*]\s+/.test(line)) {
+      list.push(line.replace(/^[-*]\s+/, ""));
+      return;
+    }
+    flush(`b${i}`);
+    out.push(
+      <p className="chg-notes__p" key={`p${i}`}>
+        {line}
+      </p>,
+    );
+  });
+  flush("end");
+  return out;
+}
+
+function CommitList({ commits }: { commits: ChangelogVersion["commits"] }) {
+  return (
+    <ul className="chg-list">
+      {commits.map((c) => (
+        <li key={c.sha} className="chg-list__item">
+          <a
+            className="chg-list__msg"
+            href={c.url}
+            target="_blank"
+            rel="noreferrer"
+            title={c.sha}
+          >
+            {c.message}
+          </a>
+          {c.date && <span className="chg-list__date">{fmtDate(c.date)}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function VersionBlock({ version, latest }: { version: ChangelogVersion; latest: boolean }) {
+  const notes = version.body?.trim() || null;
+  const hasCommits = version.commits.length > 0;
   return (
     <div className="p-block">
       <div className="p-block__head p-block__head--teal">
@@ -25,26 +93,18 @@ function VersionBlock({ version, latest }: { version: ChangelogVersion; latest: 
         {latest && <span className="chg-ver__badge">поточна</span>}
       </div>
       <div className="p-block__body">
-        {version.commits.length === 0 ? (
+        {notes ? (
+          <div className="chg-notes">{renderNotes(notes)}</div>
+        ) : hasCommits ? null : (
           <p className="chg-empty">Змін поки немає.</p>
-        ) : (
-          <ul className="chg-list">
-            {version.commits.map((c) => (
-              <li key={c.sha} className="chg-list__item">
-                <a
-                  className="chg-list__msg"
-                  href={c.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={c.sha}
-                >
-                  {c.message}
-                </a>
-                {c.date && <span className="chg-list__date">{fmtDate(c.date)}</span>}
-              </li>
-            ))}
-          </ul>
         )}
+        {notes && hasCommits && (
+          <details className="chg-commits">
+            <summary>Комміти, що увійшли у релиз ({version.commits.length})</summary>
+            <CommitList commits={version.commits} />
+          </details>
+        )}
+        {!notes && hasCommits && <CommitList commits={version.commits} />}
       </div>
     </div>
   );
