@@ -1742,8 +1742,11 @@ function EmailNotifBlock({
 
   return (
     <div className="p-block">
-      <div className="p-block__head">Сповіщення на пошту</div>
+      <div className="p-block__head">Сповіщення</div>
       <div className="p-block__body cabinet-settings">
+        <p className="cabinet-settings__group">Оновлення порталу</p>
+        {row("notifyRelease", "Нові оновлення сайту: лист на пошту та сповіщення на сайті")}
+        <p className="cabinet-settings__group">Сповіщення на пошту</p>
         {row("emailNotifications", "Про статус звернень, заявок та записів на прийом")}
         {row("notifyPatientDialogue", "Про нове повідомлення у діалозі від персоналу")}
         {isReviewer && (

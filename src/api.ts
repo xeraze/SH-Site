@@ -945,6 +945,7 @@ export interface SettingsData {
   notifyNewAppointment: boolean;
   notifyAppointmentDialogue: boolean;
   notifyPatientDialogue: boolean;
+  notifyRelease: boolean;
 }
 
 export type SettingsField = keyof SettingsData;
@@ -961,6 +962,7 @@ export async function fetchSettings(): Promise<SettingsData> {
       notifyNewAppointment: true,
       notifyAppointmentDialogue: true,
       notifyPatientDialogue: true,
+      notifyRelease: true,
     };
   }
   return res.data;
