@@ -170,7 +170,7 @@ export function AnnouncementCard({
     item.tags.length > 0 ||
     (item.documents?.length ?? 0) > 0;
   const hasMore = full && !isShort && (hasBody || hasExtraContent);
-  const detail = `/oholoshennya/${item.id}`;
+  const detail = `/announcements/${item.id}`;
 
   return (
     <li className={`ann-card ann-card--${item.type}${full ? " ann-card--full" : ""}`}>

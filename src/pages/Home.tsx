@@ -116,7 +116,7 @@ export function HomePage() {
       <div className="p-block">
         <div className="p-block__head">
           <span>Останні оголошення</span>
-          <Link to="/oholoshennya" className="p-block__more">
+          <Link to="/announcements" className="p-block__more">
             прочитати всі
           </Link>
         </div>
@@ -128,7 +128,7 @@ export function HomePage() {
               <li key={a.id} className="home-news__item">
                 <span className="p-date">{shortDate(a.createdAt)}</span>
                 <div className="home-news__text">
-                  <Link to={`/oholoshennya/${a.id}`} className="home-news__title">
+                  <Link to={`/announcements/${a.id}`} className="home-news__title">
                     {a.title || a.summary || a.text.slice(0, 60)}
                   </Link>
                   <p>{a.summary || a.text}</p>

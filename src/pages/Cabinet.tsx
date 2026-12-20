@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   acceptInvite,
   accountRequest,
@@ -385,8 +386,26 @@ export function CabinetPage() {
   const [pwChangeToken, setPwChangeToken] = useState<string | null>(null);
   const [pwChangeMsg, setPwChangeMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pwChangeBusy, setPwChangeBusy] = useState(false);
-  const [initialTab, setInitialTab] = useState<CabinetTab | null>(null);
   const [initialApp, setInitialApp] = useState<string | null>(null);
+  const { "*": cabinetSplat } = useParams();
+  const navigate = useNavigate();
+
+  // Секції кабінету — окремі адреси: /cabinet/profile, /cabinet/my-forms,
+  // /cabinet/settings. Порожній або невідомий шлях — головна з плитками.
+  const section: CabinetTab | null =
+    cabinetSplat === "profile"
+      ? "profile"
+      : cabinetSplat === "my-forms"
+        ? "apps"
+        : cabinetSplat === "settings"
+          ? "settings"
+          : null;
+
+  useEffect(() => {
+    if (cabinetSplat && section === null) {
+      navigate("/cabinet", { replace: true });
+    }
+  }, [cabinetSplat, section, navigate]);
   const [unread, setUnread] = useState<{ applications: number; appointments: number }>({
     applications: 0,
     appointments: 0,
@@ -407,8 +426,8 @@ export function CabinetPage() {
     const me = res.user;
     setUser(me);
     if (me) {
-      if (me.needsProfile && window.location.pathname !== hrefFor("/kabinet")) {
-        window.location.assign(hrefFor("/kabinet?tab=profile"));
+      if (me.needsProfile && window.location.pathname !== hrefFor("/cabinet")) {
+        window.location.assign(hrefFor("/cabinet/profile"));
         return;
       }
       void loadUnread();
@@ -471,22 +490,22 @@ export function CabinetPage() {
       window.history.replaceState(null, "", url.pathname + url.search);
     }
 
+    // Легасі-посилання ?tab=... (з минулих релізів) переводимо на окремі сторінки.
     const tabParam = url.searchParams.get("tab");
-    if (tabParam === "appts") {
-      setInitialTab("apps");
-      url.searchParams.delete("tab");
-    } else if (tabParam === "profile" || tabParam === "apps" || tabParam === "settings") {
-      setInitialTab(tabParam);
-      url.searchParams.delete("tab");
-    }
     const appParam = url.searchParams.get("app");
+    let legacySection: string | null = null;
+    if (tabParam === "appts" || tabParam === "apps") legacySection = "my-forms";
+    else if (tabParam === "profile") legacySection = "profile";
+    else if (tabParam === "settings") legacySection = "settings";
     if (appParam) {
       setInitialApp(appParam);
-      setInitialTab("apps");
-      url.searchParams.delete("app");
+      legacySection = "my-forms";
     }
     if (tabParam || appParam) {
+      url.searchParams.delete("tab");
+      url.searchParams.delete("app");
       window.history.replaceState(null, "", url.pathname + url.search);
+      if (legacySection) navigate(`/cabinet/${legacySection}`, { replace: true });
     }
 
     const pwTok = url.searchParams.get("pw_change");
@@ -501,7 +520,7 @@ export function CabinetPage() {
     } else {
       setLoading(false);
     }
-  }, [loadUser]);
+  }, [loadUser, navigate]);
 
   useEffect(() => {
     if (!inviteToken || !user) return;
@@ -535,7 +554,7 @@ export function CabinetPage() {
     setUser(newUser);
     setAuthError(null);
     if (newUser.needsProfile) {
-      window.location.assign(hrefFor("/kabinet?tab=profile"));
+      window.location.assign(hrefFor("/cabinet/profile"));
       return;
     }
     void loadUnread();
@@ -715,7 +734,7 @@ export function CabinetPage() {
             unread={unread}
             apStatusUi={AP_STATUS_UI}
             onUserUpdated={setUser}
-            initialTab={initialTab}
+            section={section}
             initialApp={initialApp}
             onNavigate={() => {
               setInitialApp(null);
@@ -738,7 +757,7 @@ function CabinetTabs({
   unread,
   apStatusUi,
   onUserUpdated,
-  initialTab,
+  section,
   initialApp,
   onNavigate,
 }: {
@@ -748,12 +767,12 @@ function CabinetTabs({
   unread: { applications: number; appointments: number };
   apStatusUi: Record<string, string>;
   onUserUpdated: (u: PublicUser) => void;
-  initialTab: CabinetTab | null;
+  section: CabinetTab | null;
   initialApp: string | null;
   onNavigate: () => void;
 }) {
-  const [tab, setTab] = useState<CabinetTab | null>(initialTab);
   const [highlight, setHighlight] = useState<string | null>(initialApp);
+  const tab = section;
 
   useEffect(() => {
     if (initialApp) {
@@ -782,7 +801,6 @@ function CabinetTabs({
   ];
 
   const openTab = (t: CabinetTab) => {
-    setTab((prev) => (prev === t ? null : t));
     if (t === "apps") {
       void markSeen("applications");
       void markSeen("appointments");
@@ -790,13 +808,19 @@ function CabinetTabs({
     onNavigate();
   };
 
+  const tilePath: Record<CabinetTab, string> = {
+    profile: "/cabinet/profile",
+    apps: "/cabinet/my-forms",
+    settings: "/cabinet/settings",
+  };
+
   return (
     <>
       <div className="cabinet-tiles">
         {tabs.map((t) => (
-          <button
+          <Link
             key={t.id}
-            type="button"
+            to={tilePath[t.id]}
             className={`cabinet-tile${tab === t.id ? " is-active" : ""}`}
             onClick={() => openTab(t.id)}
           >
@@ -806,7 +830,7 @@ function CabinetTabs({
             <span className="cabinet-tile__label">{t.label}</span>
             <span className="cabinet-tile__desc">{t.desc}</span>
             {t.badge > 0 && <span className="cabinet-tile__badge">{t.badge}</span>}
-          </button>
+          </Link>
         ))}
       </div>
 

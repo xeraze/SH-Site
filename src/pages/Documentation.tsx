@@ -109,6 +109,16 @@ export function DocumentationPage() {
     void fetchDocumentation().then((list) => {
       setItems(list);
       setLoading(false);
+      // Глибоке посилання з панелі керування: /documentation#doc-{id}
+      const m = /^#doc-(.+)$/.exec(window.location.hash);
+      if (m && list.some((i) => i.id === m[1])) {
+        setActiveId(m[1]);
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+      }
     });
   }, []);
 

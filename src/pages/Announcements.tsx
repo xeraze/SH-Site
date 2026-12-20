@@ -77,7 +77,7 @@ export function AnnouncementPage() {
           <div className="p-block__head">Оголошення</div>
           <div className="p-block__body">
             <p className="ann-empty">{error ?? "Оголошення не знайдено"}</p>
-            <Link to="/oholoshennya" className="portal-cta">
+            <Link to="/announcements" className="portal-cta">
               До списку оголошень
             </Link>
           </div>
@@ -150,7 +150,7 @@ export function AnnouncementPage() {
                 >
                   {copied ? "Посилання скопійовано" : "Поділитися"}
                 </button>
-                <Link to="/oholoshennya" className="ann-detail__back">
+                <Link to="/announcements" className="ann-detail__back">
                   ← До списку оголошень
                 </Link>
               </div>

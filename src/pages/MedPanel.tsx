@@ -19,6 +19,7 @@ import {
   deleteAppointmentMessage,
   deleteDocumentation,
   deleteInvite,
+  documentationLink,
   fetchAccountRequests,
   fetchAdminUsers,
   fetchAnnouncementsManage,
@@ -2424,25 +2425,6 @@ function AnnouncementsManage() {
     }
   };
 
-  const onToggle = async (item: AnnouncementItem) => {
-    await saveAnnouncement({
-      type: item.type,
-      title: item.title ?? undefined,
-      summary: item.summary ?? undefined,
-      text: item.text,
-      tags: item.tags,
-      visibility: item.visibility,
-      images: item.images,
-      videoLinks: item.videoLinks,
-      bannerImage: item.bannerImage ?? undefined,
-      bannerVideo: item.bannerVideo ?? undefined,
-      documents: item.documents.map((d) => ({ name: d.name, url: d.url, size: d.size })),
-      id: item.id,
-      active: item.active !== 1,
-    });
-    void load();
-  };
-
   const onEdit = (item: AnnouncementItem) => {
     setEditingId(item.id);
     setType(item.type);
@@ -2819,15 +2801,6 @@ function AnnouncementsManage() {
                   <button
                     type="button"
                     className="cabinet-logout"
-                    title={item.active ? "Вимкнути" : "Увімкнути"}
-                    aria-label={item.active ? "Вимкнути" : "Увімкнути"}
-                    onClick={() => void onToggle(item)}
-                  >
-                    <Icon icon={item.active ? "mdi:eye-off" : "mdi:eye"} width={16} height={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="cabinet-logout"
                     title="Редагувати"
                     aria-label="Редагувати"
                     onClick={() => onEdit(item)}
@@ -3146,6 +3119,14 @@ function DocumentationManage() {
     }
     if (editingId === id) resetForm();
     void load();
+  };
+
+  const onCopyLink = async (id: string) => {
+    if (await copyText(documentationLink(id))) {
+      setMsg("Посилання скопійовано");
+    } else {
+      setMsg("Не вдалося скопіювати посилання");
+    }
   };
 
   const onSave = async (e: React.FormEvent) => {
@@ -3656,6 +3637,15 @@ function DocumentationManage() {
                   <button
                     type="button"
                     className="cabinet-logout"
+                    title="Посилання"
+                    aria-label="Посилання"
+                    onClick={() => void onCopyLink(item.id)}
+                  >
+                    <Icon icon="mdi:link-variant" width={16} height={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="cabinet-logout"
                     title="Видалити"
                     aria-label="Видалити"
                     onClick={() => void onDelete(item.id)}
@@ -3942,7 +3932,7 @@ export function PanelPage() {
               Ця сторінка доступна працівникам із відповідними правами. Увійдіть в
               акаунт, щоб перевірити доступ.
             </p>
-            <Link to="/kabinet" className="portal-cta">
+            <Link to="/cabinet" className="portal-cta">
               Перейти в кабінет
             </Link>
           </div>
@@ -3977,7 +3967,7 @@ export function PanelPage() {
                         Для ваших посад ще не призначено жодного розділу панелі.
                         Особистий кабінет залишається доступним.
                       </span>
-                      <Link to="/kabinet" className="portal-cta">
+                      <Link to="/cabinet" className="portal-cta">
                         Перейти в кабінет
                       </Link>
                     </div>

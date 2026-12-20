@@ -29,7 +29,7 @@ import "./Head.css";
 
 const NAV_LINKS = [
   { to: "/", label: "Головна" },
-  { to: "/about-hospital", label: "Про лікарню" },
+  { to: "/about", label: "Про лікарню" },
   { to: "/departments", label: "Відділення" },
   { to: "/documentation", label: "Документація" },
   { to: "/for-patients", label: "Для пацієнтів" },
@@ -47,17 +47,16 @@ interface SearchEntry {
 
 const PAGE_INDEX: SearchEntry[] = [
   { title: "Головна", to: "/", kind: "page", keywords: "головна старт головна сторінка" },
-  { title: "Про лікарню", to: "/about-hospital", kind: "page", keywords: "про лікарню історія про заклад" },
+  { title: "Про лікарню", to: "/about", kind: "page", keywords: "про лікарню історія про заклад" },
   { title: "Відділення", to: "/departments", kind: "page", keywords: "відділення структура структура лікарні підрозділи" },
   { title: "Документація", to: "/documentation", kind: "page", keywords: "документація документи нормативні положення інструкції правила" },
   { title: "Для пацієнтів", to: "/for-patients", kind: "page", keywords: "для пацієнтів інформація пацієнтам правила" },
   { title: "Анкети", to: "/forms", kind: "page", keywords: "анкети звернення подати анкету вакансії працевлаштування скарга" },
   { title: "Відгуки", to: "/reviews", kind: "page", keywords: "відгуки відгук оцінка лікар відгук про лікаря" },
   { title: "Інше", to: "/links", kind: "page", keywords: "інше контакти адреса телефон графік роботи як дістатися" },
-  { title: "Особистий кабінет", to: "/kabinet", kind: "page", keywords: "кабінет особистий вхід реєстрація профіль" },
-  { title: "Оголошення", to: "/oholoshennya", kind: "page", keywords: "оголошення новини події" },
+  { title: "Особистий кабінет", to: "/cabinet", kind: "page", keywords: "кабінет особистий вхід реєстрація профіль" },
+  { title: "Оголошення", to: "/announcements", kind: "page", keywords: "оголошення новини події" },
   { title: "Запис на прийом", to: "/forms?type=appointment", kind: "page", keywords: "запис прийом записатися лікар консультація" },
-  { title: "Архів оголошень", to: "/arhiv", kind: "page", keywords: "архів старі оголошення" },
   { title: "Порядок назви допомоги", to: "/links", kind: "page", keywords: "порядок назви допомоги смерті свідоцтво" },
 ];
 
@@ -306,7 +305,7 @@ export function SiteHeader() {
       const body = `${title} ${a.summary ?? ""} ${stripHtml(a.text).slice(0, 400)} ${a.tags.join(" ")}`;
       const entry: SearchEntry = {
         title,
-        to: `/oholoshennya/${a.id}`,
+        to: `/announcements/${a.id}`,
         kind: "ann",
         keywords: body,
       };
@@ -446,7 +445,7 @@ export function SiteHeader() {
               <nav id="site-header-account-menu" className="site-header__menu-panel" aria-label="Меню акаунта">
                 {canPanel && (
                   <Link
-                    to="/panel"
+                    to="/medpanel"
                     className="site-header__login site-header__menu-link"
                   >
                     <Icon icon="mdi:monitor-dashboard" width={15} height={15} />
@@ -454,7 +453,7 @@ export function SiteHeader() {
                   </Link>
                 )}
                 <Link
-                  to="/kabinet"
+                  to="/cabinet"
                   className="site-header__login site-header__menu-link"
                 >
                   <Icon icon="mdi:account-circle-outline" width={15} height={15} />

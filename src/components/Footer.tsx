@@ -26,12 +26,12 @@ export function Footer() {
           <strong className="footer__title">Правова інформація</strong>
           <ul className="footer__links">
             <li>
-              <Link to="/polityka-konfidenciynosti">
+              <Link to="/privacy">
                 Політика конфіденційності
               </Link>
             </li>
             <li>
-              <Link to="/umovy-korystuvannya">
+              <Link to="/terms">
                 Умови користування
               </Link>
             </li>

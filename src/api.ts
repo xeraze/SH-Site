@@ -254,12 +254,12 @@ export function setToken(token: string | null): void {
 }
 
 export function loginUrl(extra?: string): string {
-  const redirect = extra ? `/kabinet${extra}` : "/kabinet";
+  const redirect = extra ? `/cabinet${extra}` : "/cabinet";
   return `${API_BASE}/auth/google?redirect=${encodeURIComponent(redirect)}`;
 }
 
 export function discordLoginUrl(extra?: string): string {
-  const redirect = extra ? `/kabinet${extra}` : "/kabinet";
+  const redirect = extra ? `/cabinet${extra}` : "/cabinet";
   return `${API_BASE}/auth/discord?redirect=${encodeURIComponent(redirect)}`;
 }
 
@@ -912,7 +912,7 @@ export async function deleteAppointmentMessage(
 }
 
 export function announcementLink(id: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}oholoshennya/${id}`;
+  return `${window.location.origin}${import.meta.env.BASE_URL}announcements/${id}`;
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -1213,6 +1213,7 @@ export interface DocumentationItem {
   pdfUrl: string | null;
   visibility: string;
   archived: boolean;
+  active: boolean;
   images: string[];
   videoLinks: string[];
   documents: { name: string; url: string; size: number }[];
@@ -1275,6 +1276,10 @@ export async function archiveDocumentation(
   });
   if (!res.ok) return { ok: false, error: res.error };
   return { ok: true };
+}
+
+export function documentationLink(id: string): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL}documentation#doc-${id}`;
 }
 
 export async function archiveAnnouncement(
