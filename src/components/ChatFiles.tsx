@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { getToken } from "../api";
 import { formatFileSize } from "../utils/chatFiles";
+import { safeHref } from "../utils/links";
 
 function needsAuth(url: string): boolean {
   return url.includes("/api/files/msg/");
@@ -52,7 +53,10 @@ export function ChatDocCard({
   url: string;
   size: number;
 }) {
-  const href = useFileUrl(url) ?? undefined;
+  // blob:-адреси створює сам застосунок для приватних файлів — їх не можна
+  // підробити з даних, решту схем перевіряємо (javascript:, data: — ні).
+  const raw = useFileUrl(url);
+  const href = raw?.startsWith("blob:") ? raw : safeHref(raw ?? "") ?? undefined;
   return (
     <a className="chat-doc" href={href} target="_blank" rel="noreferrer" download={name}>
       <Icon icon={docIcon(name)} className="chat-doc__icon" />

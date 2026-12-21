@@ -2,23 +2,6 @@
   padding-block: 8px 24px;
 }
 
-.portal__crumbs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-ink-soft);
-  margin-bottom: 8px;
-  padding: 3px 6px;
-  background: var(--color-bg-muted);
-  border: 1px dashed var(--color-line-strong);
-}
-
-.portal__crumbs a {
-  color: var(--color-navy);
-}
-
 .portal__grid {
   display: grid;
   grid-template-columns: 215px minmax(0, 1fr) 235px;

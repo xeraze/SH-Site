@@ -12,12 +12,6 @@ interface PortalLayoutProps {
 export function PortalLayout({ title, children, aside }: PortalLayoutProps) {
   return (
     <div className="portal">
-      <div className="container portal__crumbs">
-        <Link to="/">Головна</Link>
-        <span aria-hidden="true">›</span>
-        <span>{title}</span>
-      </div>
-
       <div className="container portal__grid">
         <aside className="portal__left">
           <div className="portal-box">

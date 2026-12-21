@@ -1,6 +1,12 @@
 const API_BASE = "https://sh-site.xeraze-official.workers.dev";
 const TOKEN_KEY = "sh_token";
 
+/** Максимальний час очікування відповіді від API, мс. */
+const FETCH_TIMEOUT_MS = 15_000;
+
+/** Таймаут для вивантажень (експорт, архів аудиту): вони більші за звичайні запити. */
+const DOWNLOAD_TIMEOUT_MS = 60_000;
+
 export interface RoleLabel {
   role: string;
   label: string;
@@ -280,6 +286,9 @@ async function apiFetch<T>(
       method: options.method ?? "GET",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      // Запит без відповіді не має висіти вічно: таймаут кидає ту саму
+      // гілку catch, що й недоступний сервер (з повтором лише для GET).
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     const data = (await res.json().catch(() => ({}))) as T & { error?: string };
     if (!res.ok) {
@@ -705,6 +714,7 @@ export async function adminExportUser(
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },
       body: "{}",
+      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
     });
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -807,7 +817,10 @@ export async function downloadAuditArchive(
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
-    const res = await fetch(`${API_BASE}/api/admin/audit/archives/${month}`, { headers });
+    const res = await fetch(`${API_BASE}/api/admin/audit/archives/${month}`, {
+      headers,
+      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+    });
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       return { ok: false, error: data.error ?? "Не вдалося завантажити архів" };
@@ -842,6 +855,44 @@ export async function resolveAccountRequest(
   });
   if (!res.ok) return { ok: false, error: res.error };
   return { ok: true };
+}
+
+/**
+ * Системне повідомлення (розсилка): сповіщення на сайті + листи на пошту.
+ * Листи йдуть партіями по 10 — Gmail обмежує швидкість масової розсилки,
+ * тож виклик повторюється, доки сервер відповідає `pending > 0`.
+ */
+export async function adminSystemNotice(payload: {
+  title: string;
+  body: string;
+  audience: "all" | "staff";
+  onBatch?: (emailed: number) => void;
+}): Promise<{ ok: true; notified: number; emailed: number } | { ok: false; error: string }> {
+  const key = crypto.randomUUID();
+  let notified = 0;
+  let emailed = 0;
+  // 30 × 10 = 300 листів за один запуск — більше, ніж є активних користувачів.
+  for (let i = 0; i < 30; i++) {
+    const res = await apiFetch<{ notified?: number; emailed?: number; pending?: number }>(
+      "/api/admin/system-notice",
+      {
+        method: "POST",
+        body: {
+          key,
+          title: payload.title,
+          body: payload.body,
+          audience: payload.audience,
+          limit: 10,
+        },
+      },
+    );
+    if (!res.ok) return { ok: false, error: res.error };
+    notified += res.data.notified ?? 0;
+    emailed += res.data.emailed ?? 0;
+    payload.onBatch?.(emailed);
+    if (!res.data.pending) return { ok: true, notified, emailed };
+  }
+  return { ok: true, notified, emailed };
 }
 
 export async function fetchUnread(): Promise<{ applications: number; appointments: number }> {

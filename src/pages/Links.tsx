@@ -1,4 +1,5 @@
 import { PortalLayout } from "../components/PortalLayout";
+import { safeHref } from "../utils/links";
 import "./Links.css";
 
 const LINKS = [
@@ -48,19 +49,23 @@ export function ContactsPage() {
       <div className="p-block">
         <div className="p-block__head p-block__head--teal">Корисні посилання</div>
         <ul className="contacts-links">
-          {LINKS.map((link) => (
-            <li key={link.title}>
-              <a href={link.href} target="_blank" rel="noreferrer" className="contacts-links__item">
-                <span className="contacts-links__marker" aria-hidden="true">
-                  ▸
-                </span>
-                <span className="contacts-links__text">
-                  <strong>{link.title}</strong>
-                  <span>{link.text}</span>
-                </span>
-              </a>
-            </li>
-          ))}
+          {LINKS.map((link) => {
+            const href = safeHref(link.href);
+            if (!href) return null;
+            return (
+              <li key={link.title}>
+                <a href={href} target="_blank" rel="noreferrer" className="contacts-links__item">
+                  <span className="contacts-links__marker" aria-hidden="true">
+                    ▸
+                  </span>
+                  <span className="contacts-links__text">
+                    <strong>{link.title}</strong>
+                    <span>{link.text}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </PortalLayout>

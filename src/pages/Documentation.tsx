@@ -5,6 +5,7 @@ import { renderMiniMarkdown } from "../components/annMarkdown";
 import { Lightbox, VideoPreview } from "../components/Announcements";
 import { PortalLayout } from "../components/PortalLayout";
 import { formatFileSize } from "../utils/chatFiles";
+import { safeHref } from "../utils/links";
 import "./Documentation.css";
 
 function fileIcon(ext: string): string {
@@ -20,6 +21,7 @@ function DocFilePreview({ file }: { file: { name: string; url: string; size: num
   const [text, setText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const ext = file.name.toLowerCase().split(".").pop() ?? "";
+  const href = safeHref(file.url);
 
   useEffect(() => {
     if (!open) return;
@@ -81,7 +83,7 @@ function DocFilePreview({ file }: { file: { name: string; url: string; size: num
                 ) : (
                   <p className="docs-empty">Не вдалося прочитати вміст файлу.</p>
                 ))}
-              {ext === "pdf" && <iframe src={file.url} title={file.name} loading="lazy" />}
+              {ext === "pdf" && href && <iframe src={href} title={file.name} loading="lazy" />}
               {ext !== "txt" && ext !== "pdf" && (
                 <p className="docs-empty">
                   Вбудований перегляд недоступний для цього формату - завантажте
@@ -89,9 +91,11 @@ function DocFilePreview({ file }: { file: { name: string; url: string; size: num
                 </p>
               )}
             </div>
-            <a className="docs-file__dl" href={file.url} download={file.name}>
-              Завантажити
-            </a>
+            {href && (
+              <a className="docs-file__dl" href={href} download={file.name}>
+                Завантажити
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -133,6 +137,7 @@ export function DocumentationPage() {
   }, [items]);
 
   const active = items.find((i) => i.id === activeId) ?? null;
+  const activePdf = active?.pdfUrl ? safeHref(active.pdfUrl) : null;
 
   if (loading) {
     return (
@@ -160,10 +165,10 @@ export function DocumentationPage() {
           <div className="p-block__body">
             <h1 className="docs-title">{active.title}</h1>
             {active.summary && <p className="docs-summary">{active.summary}</p>}
-            {active.pdfUrl ? (
+            {activePdf ? (
               <div className="docs-pdf">
-                <iframe src={active.pdfUrl} title={active.title} loading="lazy" />
-                <a className="docs-pdf__dl" href={active.pdfUrl} download={active.title}>
+                <iframe src={activePdf} title={active.title} loading="lazy" />
+                <a className="docs-pdf__dl" href={activePdf} download={active.title}>
                   <Icon icon="mdi:download" width={16} height={16} />
                   Завантажити PDF
                 </a>

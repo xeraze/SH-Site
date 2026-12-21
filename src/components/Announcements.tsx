@@ -4,6 +4,7 @@ import { AnnouncementBody } from "./AnnouncementBody";
 import { ChatDocCard } from "./ChatFiles";
 import { Link } from "./AppLink";
 import type { PublicAnnouncement } from "../api";
+import { safeHref } from "../utils/links";
 import "./Announcements.css";
 
 export function Lightbox({
@@ -62,8 +63,14 @@ export function VideoPreview({ url }: { url: string }) {
   const [playing, setPlaying] = useState(false);
   const parsed = parseVideoUrl(url);
   if (!parsed) {
+    // Посилання з небезпечною схемою (javascript:, data:) не рендеримо —
+    // залишається просто текст.
+    const href = safeHref(url);
+    if (!href) {
+      return <span className="ann-video ann-video--link">{url}</span>;
+    }
     return (
-      <a className="ann-video ann-video--link" href={url} target="_blank" rel="noreferrer">
+      <a className="ann-video ann-video--link" href={href} target="_blank" rel="noreferrer">
         {url}
       </a>
     );
@@ -95,7 +102,7 @@ export function VideoPreview({ url }: { url: string }) {
           </span>
         </button>
       )}
-      <a className="ann-video__link" href={url} target="_blank" rel="noreferrer">
+      <a className="ann-video__link" href={safeHref(url) ?? "#"} target="_blank" rel="noreferrer">
         {parsed.provider}: {parsed.label}
       </a>
     </div>

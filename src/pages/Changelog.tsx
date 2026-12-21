@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { fetchChangelog, type Changelog, type ChangelogVersion } from "../api";
 import { PortalLayout } from "../components/PortalLayout";
+import { safeHref } from "../utils/links";
 import "./Changelog.css";
 
 function fmtDate(iso: string | null): string {
@@ -60,20 +61,29 @@ function renderNotes(body: string): React.ReactNode[] {
 function CommitList({ commits }: { commits: ChangelogVersion["commits"] }) {
   return (
     <ul className="chg-list">
-      {commits.map((c) => (
-        <li key={c.sha} className="chg-list__item">
-          <a
-            className="chg-list__msg"
-            href={c.url}
-            target="_blank"
-            rel="noreferrer"
-            title={c.sha}
-          >
-            {c.message}
-          </a>
-          {c.date && <span className="chg-list__date">{fmtDate(c.date)}</span>}
-        </li>
-      ))}
+      {commits.map((c) => {
+        const href = safeHref(c.url);
+        return (
+          <li key={c.sha} className="chg-list__item">
+            {href ? (
+              <a
+                className="chg-list__msg"
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                title={c.sha}
+              >
+                {c.message}
+              </a>
+            ) : (
+              <span className="chg-list__msg" title={c.sha}>
+                {c.message}
+              </span>
+            )}
+            {c.date && <span className="chg-list__date">{fmtDate(c.date)}</span>}
+          </li>
+        );
+      })}
     </ul>
   );
 }
