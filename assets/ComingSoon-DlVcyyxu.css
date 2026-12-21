@@ -1,0 +1,1 @@
+.coming-soon{border:2px dashed var(--color-teal);background:var(--color-bg-muted);color:var(--color-ink-soft);text-align:center;justify-content:center;align-items:center;gap:.6rem;padding:14px 12px;font-size:13px;font-style:italic;display:flex}.coming-soon__icon{width:22px;height:22px;color:var(--color-teal);flex-shrink:0}.coming-soon__icon svg{width:100%;height:100%}
