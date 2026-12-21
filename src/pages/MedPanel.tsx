@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import {
   adminExportUser,
   adminSetBan,
+  adminSystemNotice,
   adminUserAction,
   announcementLink,
   archiveAnnouncement,
@@ -278,6 +279,98 @@ function StaffStatusModal({
             onClick={onConfirm}
           >
             Готово
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Модалка системного повідомлення: заголовок, текст, аудиторія, відправка. */
+function SystemNoticeModal({
+  sending,
+  msg,
+  onCancel,
+  onSend,
+}: {
+  sending: boolean;
+  msg: string | null;
+  onCancel: () => void;
+  onSend: (payload: { title: string; body: string; audience: "all" | "staff" }) => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [audience, setAudience] = useState<"all" | "staff">("all");
+  const canSend = title.trim().length > 0 && body.trim().length > 0 && !sending;
+
+  return (
+    <div className="staff-status-modal" onClick={sending ? undefined : onCancel}>
+      <div className="staff-status-modal__box" onClick={(e) => e.stopPropagation()}>
+        <div className="staff-status-modal__head">Системне повідомлення</div>
+        <label className="staff-status-modal__field staff-status-modal__field--col">
+          <span>Заголовок</span>
+          <input
+            type="text"
+            value={title}
+            maxLength={120}
+            disabled={sending}
+            placeholder="Наприклад: Технічні роботи"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label className="staff-status-modal__field staff-status-modal__field--col">
+          <span>Текст</span>
+          <textarea
+            rows={6}
+            value={body}
+            maxLength={3000}
+            disabled={sending}
+            placeholder={"Текст повідомлення.\nКожен рядок — окремий абзац."}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        </label>
+        <div className="staff-status-modal__field staff-status-modal__field--col">
+          <span>Кому</span>
+          <div className="staff-status-modal__seg">
+            <button
+              type="button"
+              className={`staff-status-modal__seg-btn${audience === "all" ? " is-on" : ""}`}
+              disabled={sending}
+              onClick={() => setAudience("all")}
+            >
+              Усім користувачам
+            </button>
+            <button
+              type="button"
+              className={`staff-status-modal__seg-btn${audience === "staff" ? " is-on" : ""}`}
+              disabled={sending}
+              onClick={() => setAudience("staff")}
+            >
+              Лише працівникам
+            </button>
+          </div>
+        </div>
+        <p className="staff-status-modal__note">
+          Сповіщення на сайті + лист на пошту. Листи йдуть партіями — розсилка може
+          тривати кілька хвилин.
+        </p>
+        {msg && <p className="staff-status-modal__note">{msg}</p>}
+        <div className="staff-status-modal__row">
+          <button
+            type="button"
+            className="staff-status-modal__btn"
+            disabled={sending}
+            onClick={onCancel}
+          >
+            Скасувати
+          </button>
+          <button
+            type="button"
+            className="staff-status-modal__btn is-primary"
+            disabled={!canSend}
+            onClick={() => onSend({ title: title.trim(), body: body.trim(), audience })}
+          >
+            {sending ? "Надсилаємо..." : "Надіслати"}
           </button>
         </div>
       </div>
@@ -3850,6 +3943,31 @@ export function PanelPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>("overview");
   const [focusApp, setFocusApp] = useState<string | null>(null);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [noticeSending, setNoticeSending] = useState(false);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [noticeDone, setNoticeDone] = useState<string | null>(null);
+
+  const sendNotice = async (payload: {
+    title: string;
+    body: string;
+    audience: "all" | "staff";
+  }) => {
+    setNoticeSending(true);
+    setNoticeMsg(null);
+    const res = await adminSystemNotice({
+      ...payload,
+      onBatch: (emailed) => setNoticeMsg(`Надіслано листів: ${emailed}…`),
+    });
+    setNoticeSending(false);
+    if (!res.ok) {
+      setNoticeMsg(res.error);
+      return;
+    }
+    setNoticeOpen(false);
+    setNoticeMsg(null);
+    setNoticeDone(`Готово: сповіщень — ${res.notified}, листів — ${res.emailed}.`);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -3996,6 +4114,30 @@ export function PanelPage() {
                   )}
                 </div>
               </div>
+
+              {isSysadmin && (
+                <div className="p-block">
+                  <div className="p-block__head p-block__head--teal">
+                    Системне повідомлення
+                  </div>
+                  <div className="p-block__body">
+                    <p className="cabinet-profile-note">
+                      Розсилка сповіщень на сайті (дзвіночок) та листів на пошту:
+                      усім користувачам або лише працівникам.
+                    </p>
+                    {noticeDone && (
+                      <p className="cabinet-profile-note">{noticeDone}</p>
+                    )}
+                    <button
+                      type="button"
+                      className="cabinet-action cabinet-action--review"
+                      onClick={() => setNoticeOpen(true)}
+                    >
+                      Скласти повідомлення
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
           {activeTab === "appeals" && (
@@ -4012,6 +4154,18 @@ export function PanelPage() {
           {activeTab === "archive" && <ArchivePanel isSysadmin={isSysadmin} />}
           {activeTab === "roles" && <RolesPanel />}
           {activeTab === "users" && <UsersBanPanel />}
+          {noticeOpen && (
+            <SystemNoticeModal
+              sending={noticeSending}
+              msg={noticeMsg}
+              onCancel={() => {
+                if (noticeSending) return;
+                setNoticeOpen(false);
+                setNoticeMsg(null);
+              }}
+              onSend={sendNotice}
+            />
+          )}
         </>
       )}
     </PortalLayout>
@@ -4641,7 +4795,10 @@ function UsersBanPanel() {
       setErr("Введіть число від 1 до 720");
       return;
     }
-    await run(u.id, () => adminUserAction(u.id, "timeout", { hours }));
+    // Причина необов'язкова: порожнє поле — у листі буде «Причина не вказана».
+    const r = window.prompt("Причина блокування (необов'язково):", "");
+    if (r === null) return;
+    await run(u.id, () => adminUserAction(u.id, "timeout", { hours, reason: r.trim() }));
   };
 
   const onDelete = async (u: AdminUserItem) => {
@@ -4650,7 +4807,10 @@ function UsersBanPanel() {
       "",
     );
     if (confirmText !== "DELETE") return;
-    await run(u.id, () => adminUserAction(u.id, "delete"));
+    // Причина необов'язкова: лист «Акаунт видалено» йде до видалення.
+    const r = window.prompt("Причина видалення (необов'язково):", "");
+    if (r === null) return;
+    await run(u.id, () => adminUserAction(u.id, "delete", { reason: r.trim() }));
   };
 
   const onExport = async (u: AdminUserItem) => {
@@ -5141,7 +5301,7 @@ function UsersBanPanel() {
                         <button
                           type="button"
                           className="cabinet-logout"
-                          title="Історія попереджень"
+                          title="Історія покарань"
                           onClick={() => void openWarnings(u)}
                         >
                           <Icon icon="mdi:history" width={15} height={15} />
@@ -5226,7 +5386,7 @@ function UsersBanPanel() {
         <div className="chat-modal-overlay" onClick={() => setWarnUser(null)}>
           <div className="chat-modal" onClick={(e) => e.stopPropagation()}>
             <div className="chat-modal__head">
-              <strong>Історія попереджень — {warnUser.name}</strong>
+              <strong>Історія покарань — {warnUser.name}</strong>
               <button
                 type="button"
                 className="profile-modal__close"
@@ -5239,7 +5399,7 @@ function UsersBanPanel() {
               {warnLoading ? (
                 <p className="cabinet-profile-note">Завантаження...</p>
               ) : warnItems.length === 0 ? (
-                <p className="cabinet-profile-note">Попереджень ще не було.</p>
+                <p className="cabinet-profile-note">Покарань ще не було.</p>
               ) : (
                 <ul className="audit-list">
                   {warnItems.map((w) => (
@@ -5252,17 +5412,21 @@ function UsersBanPanel() {
                             ? "Попередження (з блокуванням)"
                             : w.kind === "timeout"
                               ? "Тимчасове блокування"
-                              : w.kind}
+                              : w.kind === "ban"
+                                ? "Постійне блокування"
+                                : w.kind}
                       </span>
                       <span className="audit-list__actor">{w.issuedBy?.name ?? "—"}</span>
                       {w.reason && <span className="audit-list__details">{w.reason}</span>}
-                      <button
-                        type="button"
-                        className="cabinet-chat__action-btn cabinet-chat__action-btn--danger"
-                        onClick={() => void removeWarning(w.id)}
-                      >
-                        Зняти
-                      </button>
+                      {w.kind !== "ban" && (
+                        <button
+                          type="button"
+                          className="cabinet-chat__action-btn cabinet-chat__action-btn--danger"
+                          onClick={() => void removeWarning(w.id)}
+                        >
+                          Зняти
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

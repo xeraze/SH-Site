@@ -1324,7 +1324,8 @@
   margin-bottom: 3px;
 }
 
-.staff-status-modal__field--col textarea {
+.staff-status-modal__field--col textarea,
+.staff-status-modal__field--col input[type="text"] {
   width: 100%;
   box-sizing: border-box;
   padding: 4px 5px;
