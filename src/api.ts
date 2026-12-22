@@ -867,6 +867,7 @@ export async function resolveAccountRequest(
 export async function adminSystemNotice(payload: {
   title: string;
   body: string;
+  author: string;
   audience: "all" | "staff";
   onBatch?: (emailed: number) => void;
 }): Promise<{ ok: true; notified: number; emailed: number } | { ok: false; error: string }> {
@@ -883,6 +884,7 @@ export async function adminSystemNotice(payload: {
           key,
           title: payload.title,
           body: payload.body,
+          author: payload.author,
           audience: payload.audience,
           limit: 10,
         },

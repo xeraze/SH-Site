@@ -286,7 +286,7 @@ function StaffStatusModal({
   );
 }
 
-/** Модалка системного повідомлення: заголовок, текст, аудиторія, відправка. */
+/** Модалка системного повідомлення: заголовок, текст, автор, аудиторія, відправка. */
 function SystemNoticeModal({
   sending,
   msg,
@@ -296,15 +296,23 @@ function SystemNoticeModal({
   sending: boolean;
   msg: string | null;
   onCancel: () => void;
-  onSend: (payload: { title: string; body: string; audience: "all" | "staff" }) => void;
+  onSend: (payload: {
+    title: string;
+    body: string;
+    author: string;
+    audience: "all" | "staff";
+  }) => void;
 }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [author, setAuthor] = useState("Системний адміністратор");
   const [audience, setAudience] = useState<"all" | "staff">("all");
   const canSend = title.trim().length > 0 && body.trim().length > 0 && !sending;
 
   return (
-    <div className="staff-status-modal" onClick={sending ? undefined : onCancel}>
+    // Закрити можна й під час надсилання: розсилка продовжується у фоні,
+    // а статус показується у блоці «Адміністрування».
+    <div className="staff-status-modal" onClick={onCancel}>
       <div className="staff-status-modal__box" onClick={(e) => e.stopPropagation()}>
         <div className="staff-status-modal__head">Системне повідомлення</div>
         <label className="staff-status-modal__field staff-status-modal__field--col">
@@ -327,6 +335,17 @@ function SystemNoticeModal({
             disabled={sending}
             placeholder={"Текст повідомлення.\nКожен рядок — окремий абзац."}
             onChange={(e) => setBody(e.target.value)}
+          />
+        </label>
+        <label className="staff-status-modal__field staff-status-modal__field--col">
+          <span>Автор</span>
+          <input
+            type="text"
+            value={author}
+            maxLength={100}
+            disabled={sending}
+            placeholder="Наприклад: Керівництво лікарні"
+            onChange={(e) => setAuthor(e.target.value)}
           />
         </label>
         <div className="staff-status-modal__field staff-status-modal__field--col">
@@ -352,23 +371,29 @@ function SystemNoticeModal({
         </div>
         <p className="staff-status-modal__note">
           Сповіщення на сайті + лист на пошту. Листи йдуть партіями — розсилка може
-          тривати кілька хвилин.
+          тривати кілька хвилин; вікно можна закрити, надсилання не перерветься.
         </p>
         {msg && <p className="staff-status-modal__note">{msg}</p>}
         <div className="staff-status-modal__row">
           <button
             type="button"
             className="staff-status-modal__btn"
-            disabled={sending}
             onClick={onCancel}
           >
-            Скасувати
+            {sending ? "Закрити" : "Скасувати"}
           </button>
           <button
             type="button"
             className="staff-status-modal__btn is-primary"
             disabled={!canSend}
-            onClick={() => onSend({ title: title.trim(), body: body.trim(), audience })}
+            onClick={() =>
+              onSend({
+                title: title.trim(),
+                body: body.trim(),
+                author: author.trim() || "Системний адміністратор",
+                audience,
+              })
+            }
           >
             {sending ? "Надсилаємо..." : "Надіслати"}
           </button>
@@ -3951,6 +3976,7 @@ export function PanelPage() {
   const sendNotice = async (payload: {
     title: string;
     body: string;
+    author: string;
     audience: "all" | "staff";
   }) => {
     setNoticeSending(true);
@@ -3960,11 +3986,11 @@ export function PanelPage() {
       onBatch: (emailed) => setNoticeMsg(`Надіслано листів: ${emailed}…`),
     });
     setNoticeSending(false);
+    setNoticeOpen(false);
     if (!res.ok) {
       setNoticeMsg(res.error);
       return;
     }
-    setNoticeOpen(false);
     setNoticeMsg(null);
     setNoticeDone(`Готово: сповіщень — ${res.notified}, листів — ${res.emailed}.`);
   };
@@ -4114,30 +4140,6 @@ export function PanelPage() {
                   )}
                 </div>
               </div>
-
-              {isSysadmin && (
-                <div className="p-block">
-                  <div className="p-block__head p-block__head--teal">
-                    Системне повідомлення
-                  </div>
-                  <div className="p-block__body">
-                    <p className="cabinet-profile-note">
-                      Розсилка сповіщень на сайті (дзвіночок) та листів на пошту:
-                      усім користувачам або лише працівникам.
-                    </p>
-                    {noticeDone && (
-                      <p className="cabinet-profile-note">{noticeDone}</p>
-                    )}
-                    <button
-                      type="button"
-                      className="cabinet-action cabinet-action--review"
-                      onClick={() => setNoticeOpen(true)}
-                    >
-                      Скласти повідомлення
-                    </button>
-                  </div>
-                </div>
-              )}
             </>
           )}
           {activeTab === "appeals" && (
@@ -4153,15 +4155,44 @@ export function PanelPage() {
           {activeTab === "docs" && <DocumentationManage />}
           {activeTab === "archive" && <ArchivePanel isSysadmin={isSysadmin} />}
           {activeTab === "roles" && <RolesPanel />}
-          {activeTab === "users" && <UsersBanPanel />}
+          {activeTab === "users" && (
+            <>
+              <div className="p-block">
+                <div className="p-block__head p-block__head--teal">
+                  Системне повідомлення
+                </div>
+                <div className="p-block__body">
+                  <p className="cabinet-profile-note">
+                    Розсилка сповіщень на сайті (дзвіночок) та листів на пошту:
+                    усім користувачам або лише працівникам. Підпис листа —
+                    поле «Автор».
+                  </p>
+                  {noticeDone && (
+                    <p className="cabinet-profile-note">{noticeDone}</p>
+                  )}
+                  {noticeMsg && (
+                    <p className="cabinet-profile-note">{noticeMsg}</p>
+                  )}
+                  <button
+                    type="button"
+                    className="cabinet-action cabinet-action--review"
+                    onClick={() => setNoticeOpen(true)}
+                  >
+                    Скласти повідомлення
+                  </button>
+                </div>
+              </div>
+              <UsersBanPanel />
+            </>
+          )}
           {noticeOpen && (
             <SystemNoticeModal
               sending={noticeSending}
               msg={noticeMsg}
               onCancel={() => {
-                if (noticeSending) return;
+                // Закриття під час надсилання не скасовує розсилку:
+                // вона йде у фоні, статус буде у блоці «Адміністрування».
                 setNoticeOpen(false);
-                setNoticeMsg(null);
               }}
               onSend={sendNotice}
             />
