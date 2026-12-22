@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import { fetchChangelog, type Changelog, type ChangelogVersion } from "../api";
 import { PortalLayout } from "../components/PortalLayout";
-import { safeHref } from "../utils/links";
 import "./Changelog.css";
 
 function fmtDate(iso: string | null): string {
@@ -83,39 +82,8 @@ function renderNotes(body: string): React.ReactNode[] {
   return out;
 }
 
-function CommitList({ commits }: { commits: ChangelogVersion["commits"] }) {
-  return (
-    <ul className="chg-list">
-      {commits.map((c) => {
-        const href = safeHref(c.url);
-        return (
-          <li key={c.sha} className="chg-list__item">
-            {href ? (
-              <a
-                className="chg-list__msg"
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                title={c.sha}
-              >
-                {c.message}
-              </a>
-            ) : (
-              <span className="chg-list__msg" title={c.sha}>
-                {c.message}
-              </span>
-            )}
-            {c.date && <span className="chg-list__date">{fmtDate(c.date)}</span>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function VersionBlock({ version, latest }: { version: ChangelogVersion; latest: boolean }) {
   const notes = version.body?.trim() || null;
-  const hasCommits = version.commits.length > 0;
   return (
     <div className="p-block">
       <div className="p-block__head p-block__head--teal">
@@ -130,16 +98,9 @@ function VersionBlock({ version, latest }: { version: ChangelogVersion; latest: 
       <div className="p-block__body">
         {notes ? (
           <div className="chg-notes">{renderNotes(notes)}</div>
-        ) : hasCommits ? null : (
+        ) : (
           <p className="chg-empty">Змін поки немає.</p>
         )}
-        {notes && hasCommits && (
-          <details className="chg-commits">
-            <summary>Комміти, що увійшли у релиз ({version.commits.length})</summary>
-            <CommitList commits={version.commits} />
-          </details>
-        )}
-        {!notes && hasCommits && <CommitList commits={version.commits} />}
       </div>
     </div>
   );
@@ -192,7 +153,7 @@ export function ChangelogPage() {
 
       {data && (
         <>
-          {data.unreleased.commits.length > 0 && (
+          {data.unreleased.body?.trim() && (
             <VersionBlock version={data.unreleased} latest />
           )}
           {versions.map((v) => (
