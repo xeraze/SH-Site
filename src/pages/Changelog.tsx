@@ -13,6 +13,31 @@ function fmtDate(iso: string | null): string {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
 
+/** Інлайн-розмітка опису: **жирний** і `код` — решта як звичайний текст. */
+function inlineNotes(text: string): React.ReactNode[] {
+  const out: React.ReactNode[] = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let k = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith("**")) {
+      out.push(<strong key={`b${k++}`}>{tok.slice(2, -2)}</strong>);
+    } else {
+      out.push(
+        <code key={`c${k++}`} style={{ fontFamily: "inherit" }}>
+          {tok.slice(1, -1)}
+        </code>,
+      );
+    }
+    last = m.index + tok.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 /** Мини-рендер опису релізу: ##-заголовки, списки «- », решта — абзаци. */
 function renderNotes(body: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
@@ -22,7 +47,7 @@ function renderNotes(body: string): React.ReactNode[] {
     out.push(
       <ul className="chg-notes__list" key={`${key}-list`}>
         {list.map((t, i) => (
-          <li key={i}>{t}</li>
+          <li key={i}>{inlineNotes(t)}</li>
         ))}
       </ul>,
     );
@@ -38,7 +63,7 @@ function renderNotes(body: string): React.ReactNode[] {
       flush(`b${i}`);
       out.push(
         <h4 className="chg-notes__h" key={`h${i}`}>
-          {line.replace(/^#+\s+/, "")}
+          {inlineNotes(line.replace(/^#+\s+/, ""))}
         </h4>,
       );
       return;
@@ -50,7 +75,7 @@ function renderNotes(body: string): React.ReactNode[] {
     flush(`b${i}`);
     out.push(
       <p className="chg-notes__p" key={`p${i}`}>
-        {line}
+        {inlineNotes(line)}
       </p>,
     );
   });
