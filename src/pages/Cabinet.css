@@ -983,6 +983,30 @@
   gap: 0.7rem;
 }
 
+.cabinet-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--color-ink-soft);
+}
+
+.cabinet-field textarea {
+  font: inherit;
+  font-size: 0.87rem;
+  color: var(--color-ink, #16202b);
+  background: #fff;
+  border: 1px solid var(--line, #c9d3df);
+  border-radius: 6px;
+  padding: 0.45rem 0.55rem;
+  resize: vertical;
+}
+
+.cabinet-field textarea:focus {
+  outline: none;
+  border-color: var(--accent, #2e8b8b);
+}
+
 .cabinet-security__row {
   display: flex;
   flex-wrap: wrap;

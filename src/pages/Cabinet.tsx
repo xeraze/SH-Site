@@ -2260,16 +2260,18 @@ function SessionsBlock() {
 function AccountBlock() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<"export" | "delete" | null>(null);
+  const [comment, setComment] = useState("");
 
   const onRequest = async (kind: "export" | "delete") => {
     setBusy(kind);
     setMsg(null);
-    const res = await accountRequest(kind);
+    const res = await accountRequest(kind, comment.trim());
     setBusy(null);
     if (!res.ok) {
       setMsg({ ok: false, text: res.error });
       return;
     }
+    setComment("");
     setMsg({
       ok: true,
       text:
@@ -2283,6 +2285,16 @@ function AccountBlock() {
     <div className="p-block">
       <div className="p-block__head">Дані та акаунт</div>
       <div className="p-block__body cabinet-security">
+        <label className="cabinet-field">
+          <span>Коментар до запиту (необов'язково)</span>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={500}
+            rows={2}
+            placeholder="Наприклад: прошу надіслати дані на пошту до п'ятниці"
+          />
+        </label>
         <div className="cabinet-security__row">
           <span>Експорт ваших даних</span>
           <button

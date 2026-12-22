@@ -505,10 +505,11 @@ export async function discordUnlink(): Promise<
 
 export async function accountRequest(
   kind: "export" | "delete",
+  comment?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const res = await apiFetch<{ ok: boolean }>("/api/account/request", {
     method: "POST",
-    body: { kind },
+    body: { kind, comment: comment ?? "" },
   });
   if (!res.ok) return { ok: false, error: res.error };
   return { ok: true };
@@ -740,6 +741,7 @@ export interface AccountRequestItem {
   kind: string;
   status: string;
   createdAt: string;
+  comment?: string | null;
   email: string | null;
   name: string;
 }
