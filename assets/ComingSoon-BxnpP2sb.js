@@ -1,1 +1,0 @@
-import{C as e,S as t}from"./index-Demr0Ilz.js";var n=t();function r({label:t}){return(0,n.jsxs)(`div`,{className:`coming-soon`,children:[(0,n.jsx)(`span`,{className:`coming-soon__icon`,"aria-hidden":`true`,children:(0,n.jsx)(e,{icon:`mdi:clock-outline`,width:24,height:24})}),(0,n.jsx)(`span`,{children:t??`У розробці`})]})}export{r as t};
