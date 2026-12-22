@@ -1873,6 +1873,13 @@
   gap: 0.35rem;
 }
 
+.panel-requests__comment {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+  color: var(--color-ink-soft, #4a5a6a);
+  font-style: italic;
+}
+
 .author-link {
   color: var(--color-teal, #2e8b8b);
   cursor: pointer;

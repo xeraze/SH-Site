@@ -4910,6 +4910,9 @@ function UsersBanPanel() {
                     · {r.kind === "export" ? "Експорт даних" : "Видалення акаунта"} ·{" "}
                     {fmtDate(r.createdAt)}
                   </span>
+                  {r.comment && (
+                    <span className="panel-requests__comment">Коментар: {r.comment}</span>
+                  )}
                   <div className="panel-requests__actions">
                     <button
                       type="button"
