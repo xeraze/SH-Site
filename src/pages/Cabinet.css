@@ -2372,6 +2372,29 @@
   color: var(--color-ink);
 }
 
+.audit-filters {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.audit-filter {
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  color: var(--color-ink-soft);
+  font-size: 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.audit-filter--active {
+  background: var(--color-teal, #2e8b8b);
+  border-color: var(--color-teal, #2e8b8b);
+  color: #fff;
+  font-weight: 700;
+}
+
 .profile-zoom-overlay {
   position: fixed;
   inset: 0;

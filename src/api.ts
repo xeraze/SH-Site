@@ -790,10 +790,30 @@ export interface EmailLogItem {
   createdAt: string;
 }
 
-export async function fetchEmailLog(): Promise<EmailLogItem[]> {
-  const res = await apiFetch<{ emails: EmailLogItem[] }>("/api/admin/emails");
-  if (!res.ok) return [];
-  return res.data.emails;
+export interface EmailLogStats {
+  total: number;
+  delivered: number;
+  failed: number;
+}
+
+export interface EmailRetryItem {
+  email: string;
+  subject: string;
+  attempts: number;
+  nextAttemptAt: string;
+  createdAt: string;
+}
+
+export interface EmailLogData {
+  emails: EmailLogItem[];
+  stats: EmailLogStats;
+  queue: EmailRetryItem[];
+}
+
+export async function fetchEmailLog(): Promise<EmailLogData> {
+  const res = await apiFetch<EmailLogData>("/api/admin/emails");
+  if (!res.ok) return { emails: [], stats: { total: 0, delivered: 0, failed: 0 }, queue: [] };
+  return res.data;
 }
 
 export interface AuditArchiveItem {

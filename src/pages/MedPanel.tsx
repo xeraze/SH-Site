@@ -63,6 +63,8 @@ import {
   type DialogueMessage,
   type DocumentationItem,
   type EmailLogItem,
+  type EmailRetryItem,
+  type EmailLogStats,
   type InviteItem,
   type PersonalizationCategory,
   type PersonalizationItem,
@@ -4643,6 +4645,9 @@ function UsersBanPanel() {
   const [auditMsgs, setAuditMsgs] = useState(false);
   const [archives, setArchives] = useState<AuditArchiveItem[]>([]);
   const [emails, setEmails] = useState<EmailLogItem[]>([]);
+  const [emailStats, setEmailStats] = useState<EmailLogStats>({ total: 0, delivered: 0, failed: 0 });
+  const [emailQueue, setEmailQueue] = useState<EmailRetryItem[]>([]);
+  const [emailFilter, setEmailFilter] = useState<"all" | "failed">("all");
   const [shownCodes, setShownCodes] = useState<Set<string>>(new Set());
   const [warnUser, setWarnUser] = useState<AdminUserItem | null>(null);
   const [warnItems, setWarnItems] = useState<WarningHistoryItem[]>([]);
@@ -4719,7 +4724,9 @@ function UsersBanPanel() {
     setRequests(reqs.filter((r) => r.status === "pending"));
     setAudit(auditLog);
     setArchives(archiveList);
-    setEmails(emailList);
+    setEmails(emailList.emails);
+    setEmailStats(emailList.stats);
+    setEmailQueue(emailList.queue);
     setErr(list.length ? null : "Не вдалося завантажити користувачів");
     setLoading(false);
     const me = await fetchMe();
@@ -5102,41 +5109,89 @@ function UsersBanPanel() {
         <div className="p-block__head p-block__head--teal">Останні листи</div>
         <div className="p-block__body">
           <p className="cabinet-profile-note">
-            Останні 50 листів: кому, тема, провайдер і чи дійшло повідомлення.
-            Код підтвердження приховано — натисніть, щоб показати.
+            Журнал за останні 30 днів: надіслано {emailStats.delivered} · не надіслано{" "}
+            {emailStats.failed} · всього {emailStats.total}. Код підтвердження
+            приховано — натисніть, щоб показати.
           </p>
-          {emails.length === 0 ? (
-            <p className="cabinet-profile-note">Листів ще немає.</p>
+          <div className="audit-filters">
+            <button
+              type="button"
+              className={`audit-filter${emailFilter === "all" ? " audit-filter--active" : ""}`}
+              onClick={() => setEmailFilter("all")}
+            >
+              Усі
+            </button>
+            <button
+              type="button"
+              className={`audit-filter${emailFilter === "failed" ? " audit-filter--active" : ""}`}
+              onClick={() => setEmailFilter("failed")}
+            >
+              Лише не надіслані
+            </button>
+          </div>
+          {(() => {
+            const shown = emailFilter === "failed" ? emails.filter((m) => !m.ok) : emails;
+            return shown.length === 0 ? (
+              <p className="cabinet-profile-note">
+                {emailFilter === "failed" ? "Невдалих листів немає." : "Листів ще немає."}
+              </p>
+            ) : (
+              <ul className="audit-list">
+                {shown.map((m) => (
+                  <li key={m.id} className="audit-list__item">
+                    <span className="audit-list__date">{fmtDate(m.createdAt)}</span>
+                    <span className="audit-list__action">{m.subject}</span>
+                    <span className="audit-list__actor">{m.email}</span>
+                    <span className="audit-list__target">
+                      {m.ok ? `Надіслано · ${m.via ?? "—"}` : "Не надіслано"}
+                    </span>
+                    {!m.ok && m.error && (
+                      <span className="audit-list__details">{m.error}</span>
+                    )}
+                    {m.code && (
+                      <button
+                        type="button"
+                        className="cabinet-logout"
+                        title="Показати код"
+                        onClick={() =>
+                          setShownCodes((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(m.id)) next.delete(m.id);
+                            else next.add(m.id);
+                            return next;
+                          })
+                        }
+                      >
+                        {shownCodes.has(m.id) ? m.code : "••••••"}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
+        </div>
+      </div>
+
+      <div className="p-block">
+        <div className="p-block__head p-block__head--teal">Черга повторів</div>
+        <div className="p-block__body">
+          <p className="cabinet-profile-note">
+            Листи, що не дійшли з першої спроби, повторюються автоматично
+            (до 3 разів). Наступна спроба — за розкладом нижче.
+          </p>
+          {emailQueue.length === 0 ? (
+            <p className="cabinet-profile-note">Черга порожня — усі листи доставлено.</p>
           ) : (
             <ul className="audit-list">
-              {emails.map((m) => (
-                <li key={m.id} className="audit-list__item">
-                  <span className="audit-list__date">{fmtDate(m.createdAt)}</span>
-                  <span className="audit-list__action">{m.subject}</span>
-                  <span className="audit-list__actor">{m.email}</span>
+              {emailQueue.map((q) => (
+                <li key={`${q.email}:${q.subject}`} className="audit-list__item">
+                  <span className="audit-list__date">{fmtDate(q.createdAt)}</span>
+                  <span className="audit-list__action">{q.subject}</span>
+                  <span className="audit-list__actor">{q.email}</span>
                   <span className="audit-list__target">
-                    {m.ok ? `Надіслано · ${m.via ?? "—"}` : "Не надіслано"}
+                    Спроба {q.attempts}/3 · далі {fmtDate(q.nextAttemptAt)}
                   </span>
-                  {!m.ok && m.error && (
-                    <span className="audit-list__details">{m.error}</span>
-                  )}
-                  {m.code && (
-                    <button
-                      type="button"
-                      className="cabinet-logout"
-                      title="Показати код"
-                      onClick={() =>
-                        setShownCodes((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(m.id)) next.delete(m.id);
-                          else next.add(m.id);
-                          return next;
-                        })
-                      }
-                    >
-                      {shownCodes.has(m.id) ? m.code : "••••••"}
-                    </button>
-                  )}
                 </li>
               ))}
             </ul>
