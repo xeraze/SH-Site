@@ -79,13 +79,6 @@ export const POSITIONS: PositionDef[] = [
     rights: NO_RIGHTS,
   },
   {
-    id: "deputy_director",
-    label: "Заступник директора",
-    group: "administration",
-    rank: 60,
-    rights: REVIEW_RIGHTS,
-  },
-  {
     id: "department_head",
     label: "Завідувач відділення",
     group: "administration",
@@ -96,7 +89,7 @@ export const POSITIONS: PositionDef[] = [
   { id: "accountant", label: "Бухгалтер", group: "staff", rank: 46, rights: NO_RIGHTS },
   {
     id: "operator",
-    label: "Оператор кол-центру",
+    label: "Медичний реєстратор",
     group: "staff",
     rank: 40,
     rights: ["callcenter"],
@@ -118,7 +111,6 @@ const POSITION_ICONS: Record<string, string> = {
   med_director: "mdi:doctor",
   head_nurse: "mdi:medical-bag",
   chief_accountant: "mdi:account-cash",
-  deputy_director: "mdi:account-tie",
   department_head: "mdi:door-open",
   lawyer: "mdi:gavel",
   accountant: "mdi:calculator-variant-outline",

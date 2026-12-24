@@ -1748,7 +1748,7 @@ function EmailNotifBlock({
   };
 
   const isReviewer = user.roles.some((r) =>
-    ["sysadmin", "main_director", "med_director", "deputy_director"].includes(r),
+    ["sysadmin", "main_director", "med_director"].includes(r),
   );
   const isOperator = user.roles.includes("operator");
 

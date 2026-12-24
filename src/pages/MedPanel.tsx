@@ -1296,7 +1296,7 @@ function AppointmentsQueue({ user, focusId }: { user: PublicUser | null; focusId
 
   return (
     <div className="p-block">
-      <div className="p-block__head p-block__head--teal">Кол-центр: записи на прийом</div>
+      <div className="p-block__head p-block__head--teal">Реєстратура: записи на прийом</div>
       <div className="p-block__body">
         <div className="cabinet-tabs">
           <button
@@ -4028,7 +4028,7 @@ export function PanelPage() {
     tabs.push({ id: "appeals", label: "Звернення" });
     tabs.push({ id: "jobs", label: "Заявки" });
   }
-  if (canCallCenter) tabs.push({ id: "callcenter", label: "Кол-центр" });
+  if (canCallCenter) tabs.push({ id: "callcenter", label: "Реєстратура" });
   if (canManageAnn) tabs.push({ id: "constructor", label: "Оголошення" });
   if (canManageAnn) tabs.push({ id: "docs", label: "Документація" });
   if (canManageAnn) tabs.push({ id: "archive", label: "Архів" });

@@ -82,13 +82,14 @@ export function ProfileModal({
     };
   }, []);
 
-  const deputyRank = positionOf("deputy_director")?.rank ?? 60;
+  // Поріг перегляду акаунтів: рівень заступника й вище (раніше rank 60).
+  const accountsRankThreshold = 60;
   const viewerRank = viewer
     ? Math.max(0, ...viewer.roles.map((r) => positionOf(r)?.rank ?? 0))
     : 0;
   const isSelf = Boolean(viewer && user.id && viewer.id === user.id);
   const canSeeAccounts = Boolean(
-    viewer && (isSelf || viewer.roles.includes("operator") || viewerRank >= deputyRank),
+    viewer && (isSelf || viewer.roles.includes("operator") || viewerRank >= accountsRankThreshold),
   );
 
   return (
