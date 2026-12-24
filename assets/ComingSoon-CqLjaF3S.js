@@ -1,0 +1,1 @@
+import{C as e,S as t}from"./index-bkJTpeEn.js";var n=t();function r({label:t}){return n.jsxs(`div`,{className:`coming-soon`,children:[n.jsx(`span`,{className:`coming-soon__icon`,"aria-hidden":`true`,children:n.jsx(e,{icon:`mdi:clock-outline`,width:24,height:24})}),n.jsx(`span`,{children:t??`У розробці`})]})}export{r as t};
