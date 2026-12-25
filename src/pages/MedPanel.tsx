@@ -1688,19 +1688,20 @@ function RolesPanel() {
     <div className="p-block">
       <div className="p-block__head p-block__head--teal">Управління</div>
       <div className="p-block__body">
-        <p className="cabinet-profile-note">
+        <p className="cabinet-profile-note" style={{ marginBottom: "1.25rem" }}>
           Керування посадами, ролями (персоналізацією), спеціалізацією та
           статусом користувачів без email. Посаду, яка вище за вашу або відповідна вашій видати не можна.
         </p>
         <button
           type="button"
           className="portal-cta"
+          style={{ marginBottom: "1.5rem" }}
           onClick={() => setTableOpen(true)}
         >
           Список працівників
         </button>
 
-        <p className="cabinet-profile-note" style={{ marginTop: "1rem" }}>
+        <p className="cabinet-profile-note" style={{ marginTop: 0, marginBottom: "1.25rem" }}>
           Запрошення для майбутньої реєстрації (якщо людини ще немає на сайті)
         </p>
         <form onSubmit={onCreateInvite} className="cabinet-roles-form">
